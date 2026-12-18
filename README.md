@@ -1,34 +1,70 @@
-[![GitHub release](https://img.shields.io/github/release/OxfordSKA/OSKAR.svg?style=flat-square)](https://github.com/OxfordSKA/OSKAR/releases)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3758491.svg)](https://doi.org/10.5281/zenodo.3758491)
+# OSKAR-HPC: High-Performance Radio Interferometric Simulation
 
-# OSKAR: A GPU-accelerated simulator for the Square Kilometre Array
+An HPC-optimised implementation of OSKAR for scalable radio interferometric simulation on modern GPU architectures, targeting the computational and data management challenges of the Square Kilometre Array (SKA).
 
-OSKAR has been designed to produce simulated visibility data from radio
-telescopes containing aperture arrays, such as those envisaged for the
-Square Kilometre Array.
+This repository extends the original [OSKAR simulator](https://github.com/OxfordSKA/OSKAR) through GPU execution, memory-access and dataflow optimisations, supporting the development of scalable end-to-end radio astronomy processing pipelines.
 
-A source code archive, and pre-built binary packages for Linux (using
-Singularity), macOS and Windows platforms are available to download from
+## Main contributions
 
-- [https://github.com/OxfordSKA/OSKAR/releases](https://github.com/OxfordSKA/OSKAR/releases)
+- **Hierarchical CUDA multi-stream execution:** channel- and station-level concurrency to improve GPU utilisation.
+- **Asynchronous memory transfers:** overlap of host-to-device memory transfers with GPU kernel execution.
+- **GPU kernel optimisation:** SASS-level profiling and memory-access optimisation of the cross-correlation kernel.
+- **GPU-aware MPI communication:** direct GPU-to-GPU visibility transfers towards distributed processing pipelines.
+- **Scalable data management:** investigation of alternative visibility storage formats and in-memory dataflow strategies.
+- **Performance and energy efficiency:** evaluation across multiple generations of NVIDIA GPU architectures.
 
-macOS builds support Apple Silicon (arm64) on macOS 14 or later. Intel Macs
-are not supported.
+## Hardware evaluation
 
-OSKAR is licensed under the terms of the 3-clause BSD License,
-and makes use of a number of third-party libraries.
-Please see the OSKAR documentation for license details
-of third-party libraries used by OSKAR.
+The implementation has been evaluated on the following NVIDIA GPU architectures:
 
-## Documentation
+| GPU | Architecture |
+|---|---|
+| NVIDIA V100 | Volta |
+| NVIDIA H100 | Hopper |
+| NVIDIA GB200 | Blackwell |
 
-Package documentation is built automatically as part of the
-GitLab CI/CD pipeline, and can be viewed at
+Performance analysis relies on NVIDIA Nsight Systems and Nsight Compute, including kernel-level profiling, GPU utilisation, memory throughput, warp stall analysis and SASS instruction analysis.
 
-- [https://ska-telescope.gitlab.io/sim/oskar/](https://ska-telescope.gitlab.io/sim/oskar/)
+## Scientific publication
 
-## Installation Guide
+This repository accompanies research conducted at the Laboratoire d'Astrophysique de Bordeaux (LAB), within the context of SKA-France activities.
 
-If compiling from source, see the
-[Installation Guide](https://ska-telescope.gitlab.io/sim/oskar/install/install.html)
-in the documentation.
+The associated publication and reproducibility artifact will be referenced here upon release.
+
+## Installation
+
+The optimised implementation follows the original OSKAR build system.
+
+For general installation instructions, dependencies and configuration options, refer to the official [OSKAR Installation Guide](https://ska-telescope.gitlab.io/sim/oskar/install/install.html).
+
+Additional HPC-specific build configurations and execution instructions will be provided in this repository.
+
+## Reproducibility
+
+The reproducibility material covers:
+
+- Original versus optimised execution performance.
+- CUDA stream scalability.
+- Sky model chunking and GPU memory consumption.
+- Energy consumption and energy-delay product (EDP).
+- Visibility I/O performance.
+- Numerical consistency against the original implementation.
+
+## Original OSKAR project
+
+OSKAR has been designed to produce simulated visibility data from radio telescopes containing aperture arrays, such as those envisaged for the Square Kilometre Array.
+
+- [Original source repository](https://github.com/OxfordSKA/OSKAR)
+- [Official releases](https://github.com/OxfordSKA/OSKAR/releases)
+- [Official documentation](https://ska-telescope.gitlab.io/sim/oskar/)
+- [Original software DOI](https://doi.org/10.5281/zenodo.3758491)
+
+## Acknowledgements
+
+This work builds upon the original OSKAR simulator developed by the OSKAR development team. The original authorship and copyright notices are preserved.
+
+## Licence
+
+OSKAR and this derivative implementation are distributed under the terms of the 3-Clause BSD License.
+
+Please refer to the original OSKAR documentation for licensing details concerning third-party libraries.
