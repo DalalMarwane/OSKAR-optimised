@@ -1,8 +1,0 @@
-prefix=/lustre/work/pdl17432/udl66be3c/oskar_env_mpi_fopt
-libdir=${prefix}/lib64
-includedir=${prefix}/include
-
-Name: xtensor
-Description: xtensor is a C++ library meant for numerical analysis with multi-dimensional array expressions.
-Version: 0.23.10
-Cflags: -I${includedir}
