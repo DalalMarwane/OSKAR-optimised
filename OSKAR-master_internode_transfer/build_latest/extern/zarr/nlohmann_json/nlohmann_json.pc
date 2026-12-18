@@ -1,0 +1,4 @@
+Name: nlohmann_json
+Description: JSON for Modern C++
+Version: 3.11.3
+Cflags: -I/lustre/work/pdl17432/udl66be3c/oskar_env_mpi_fopt/include

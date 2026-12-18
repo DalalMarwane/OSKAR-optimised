@@ -1,0 +1,9 @@
+name: xtensor-io
+channels:
+  - conda-forge
+dependencies:
+  - xtensor-io=0.12.7
+  - xeus-cling=0.12.0
+  - xwidgets=0.24.2
+  - ffmpeg=4.3.1
+  - widgetsnbextension

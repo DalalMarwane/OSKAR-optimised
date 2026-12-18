@@ -1,0 +1,8 @@
+prefix=/lustre/work/pdl17432/udl66be3c/oskar_env_mpi_fopt
+libdir=${prefix}/lib64
+includedir=${prefix}/include
+
+Name: xtensor
+Description: xtensor-io is a C++ library that enables opening and saving of common file and image formats to and from xtensor arrays.
+Version: 0.12.7
+Cflags: -I${includedir}

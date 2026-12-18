@@ -1,0 +1,1550 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<root version="2.12.3-dev  ">
+    
+<!-- BEGIN [oskar_simulator iter:0,import:0] -->
+<s k="simulator"><label>Simulator settings</label>
+    <desc>These parameters affect the operation of the software.</desc>
+    <s k="double_precision" priority="1"><label>Use double precision</label>
+        <type name="bool" default="true"/>
+        <desc>Determines whether double precision arithmetic is used.</desc></s>
+    <s k="use_gpus" priority="1"><label>Use GPUs</label>
+        <type name="bool" default="true"/>
+        <desc>Use GPU devices if available.</desc></s>
+    <s k="cuda_device_ids" priority="1"><label>CUDA device IDs to use</label>
+        <type name="IntListExt" default="all">all</type>
+        <depends k="simulator/use_gpus" v="true"/>
+        <desc>A comma-separated string containing device (GPU) IDs to use on
+            a multi-GPU system, or 'all' to use all devices.</desc></s>
+    <s k="num_devices" priority="1"><label>Number of compute devices</label>
+        <type name="IntRangeExt" default="auto">0,MAX,auto</type>
+        <desc>Number of compute devices to use for the simulation.
+        A compute device is either a local CPU core, or a GPU. Don't set
+        this to more than the number of CPU cores in your system.</desc></s>
+    <s k="max_sources_per_chunk" priority="1">
+        <label>Max. number of sources per chunk</label>
+        <type name="IntPositive" default="16384"/>
+        <desc>Maximum number of sources or pixels processed concurrently on a
+            single compute device. Reduce if simulations run out of GPU
+            memory.</desc></s>
+    <s k="keep_log_file"><label>Keep log file</label>
+        <type name="bool" default="false"/>
+        <desc>Determines whether a log file of the run will remain on disk.
+            Note that even if this option is set to false, logs will be stored
+            in any visibility data files produced by the simulator.</desc></s>
+    <s k="write_status_to_log_file">
+        <label>Write status messages to log file</label>
+        <type name="bool" default="false"/>
+        <desc>If set, write status (progress) messages to the log file.
+        </desc></s>
+</s>
+<!-- END [oskar_simulator] -->
+
+    
+<!-- BEGIN [oskar_sky_model iter:0,import:1] -->
+<s k="sky"><label>Sky model settings</label>
+<group k="filter">
+<s k="filter"><label>Filter settings</label>
+    <s k="flux_min"><label>Flux density min [Jy]</label>
+        <type name="DoubleRangeExt" default="min">-MAX,MAX,min,max</type>
+        <desc>Minimum flux density allowed by the filter, in Jy.
+            This is an exclusive interval bound;
+            i.e. min &amp;lt; flux &amp;le; max.</desc></s>
+    <s k="flux_max"><label>Flux density max [Jy]</label>
+        <type name="DoubleRangeExt" default="max">-MAX,MAX,min,max</type>
+        <desc>Maximum flux density allowed by the filter, in Jy.
+            This is an inclusive interval bound;
+            i.e. min &amp;lt; flux &amp;le; max.</desc></s>
+    <s k="radius_inner_deg"><label>Inner radius from phase centre [deg]</label>
+        <type name="DoubleRange" default="0.0">0,180</type>
+        <depends k="observation/mode" v="Tracking"/>
+        <desc>Minimum angular distance from phase centre allowed by the
+            filter, in degrees. This is an inclusive interval bound;
+            i.e. inner &amp;le; r &amp;lt; outer.</desc></s>
+    <s k="radius_outer_deg"><label>Outer radius from phase centre [deg]</label>
+        <type name="DoubleRange" default="180.0">0,180</type>
+        <depends k="observation/mode" v="Tracking"/>
+        <desc>Maximum angular distance from phase centre allowed by the
+            filter, in degrees. This is an exclusive interval bound;
+            i.e. inner &amp;le; r &amp;lt; outer.</desc></s>
+</s>
+</group>
+<group k="extended">
+<s k="extended_sources"><label>Extended source settings</label>
+    <s k="FWHM_major"><label>Major axis FWHM [arcsec]</label>
+        <type name="UnsignedDouble" default="0.0"/>
+        <desc>Major axis FWHM override of all sources in this group,
+            in arc seconds.</desc></s>
+    <s k="FWHM_minor"><label>Minor axis FWHM [arcsec]</label>
+        <type name="UnsignedDouble" default="0.0"/>
+        <desc>Minor axis FWHM override of all sources in this group,
+            in arc seconds.</desc></s>
+    <s k="position_angle"><label>Position angle [deg]</label>
+        <type name="double" default="0.0"/>
+        <desc>Position angle override of all extended sources in this
+            group (from North to East), in degrees.</desc></s>
+</s>
+</group>
+<group k="random_seed">
+    <s k="seed"><label>Random seed</label>
+        <type name="RandomSeed" default="1"/>
+        <desc>Random number generator seed used for random
+           distributions.</desc></s>
+</group>
+<group k="random_generator_common">
+    <s k="num_sources"><label>Number of sources</label>
+        <type name="UInt" default="0"/>
+        <desc>Number of sources scattered approximately uniformly
+            over the sphere (before filtering). A value greater than
+            0 will activate the random generator.</desc></s>
+    <s k="flux_min"><label>Flux density min [Jy]</label>
+        <type name="UnsignedDouble" default="0.0"/>
+        <desc>Minimum flux density in the random distribution, in Jy
+            (before filtering).</desc></s>
+    <s k="flux_max"><label>Flux density max [Jy]</label>
+        <type name="UnsignedDouble" default="0.0"/>
+        <desc>Maximum flux density in the random distribution, in Jy
+            (before filtering).</desc></s>
+    <import group="sky/random_seed"/>
+</group>
+<group k="fits_file_common">
+    <s k="min_abs_val"><label>Minimum absolute value</label>
+        <type name="double" default="0.0"/>
+        <desc>The minimum pixel value accepted, in units of the original
+            image.</desc></s>
+    <s k="override_map_units"><label>Override map units</label>
+        <type name="bool" default="false"/>
+        <desc>If true, override any units found in the file header
+            with the default.</desc></s>
+</group>
+    <!-- End groups -->
+    <desc>These parameters specify the contents of the sky model.</desc>
+    <s k="oskar_sky_model"><label>OSKAR sky model file settings</label>
+        <s k="file"><label>Sky model file(s)</label>
+            <type name="InputFileList" default=""/>
+            <desc>Paths to one or more sky model text files.
+                See the documentation for a description of sky model
+                text files.</desc></s>
+        <import group="sky/filter"/>
+        <import group="sky/extended"/>
+    </s>
+    <s k="fits_image"><label>FITS image file settings</label>
+        <s k="file"><label>Input FITS file(s)</label>
+            <type name="InputFileList" default=""/>
+            <desc>FITS file(s) to use as a sky model.</desc></s>
+        <s k="default_map_units"><label>Default map units</label>
+            <type name="OptionList" default="Jy/beam">Jy/beam,Jy/pixel,K,mK</type>
+            <desc>The physical units of pixels in the input map, if not
+                specified in the file.</desc></s>
+        <s k="spectral_index"><label>Spectral index</label>
+            <type name="double" default="0.0"/>
+            <desc>The spectral index of each pixel.</desc></s>
+        <s k="min_peak_fraction"><label>Minimum fraction of peak</label>
+            <type name="double" default="0.02"/>
+            <desc>The minimum allowed pixel value, as a fraction of the
+                peak value in the image.
+                A value of zero or less disables this filter.</desc></s>
+        <import group="sky/fits_file_common"/>
+        <import group="sky/filter"/>
+    </s>
+    <s k="healpix_fits"><label>HEALPix FITS file settings</label>
+        <s k="file"><label>Input HEALPix FITS file</label>
+            <type name="InputFileList" default=""/>
+            <desc>Paths to one or more HEALPix FITS files, ordered using the
+                HEALPix RING scheme (NEST schemes are not supported).</desc></s>
+        <s k="default_map_units"><label>Default map units</label>
+            <type name="OptionList" default="K">Jy/pixel,K,mK</type>
+            <desc>The physical units of pixels in the input map, if not
+                specified in the file.</desc></s>
+        <s k="spectral_index"><label>Spectral index</label>
+            <type name="double" default="-0.7"/>
+            <desc>The spectral index to give to each pixel.</desc></s>
+        <s k="coord_sys"><label>Coordinate system</label>
+            <type name="OptionList" default="G">Galactic,Equatorial</type>
+            <desc>The spherical coordinate system used for the HEALPix
+                representation.</desc></s>
+        <s k="min_peak_fraction"><label>Minimum fraction of peak</label>
+            <type name="double" default="0.0"/>
+            <desc>The minimum allowed pixel value, as a fraction of the
+                peak value in the image.
+                A value of zero or less disables this filter.</desc></s>
+        <import group="sky/fits_file_common"/>
+        <s k="freq_hz"><label>Frequency [Hz]</label>
+            <type name="UnsignedDouble" default="408e6"/>
+            <desc>Frequency at which to apply the conversion from brightness
+                temperature to Jy/pixel.</desc></s>
+        <import group="sky/filter"/>
+        <import group="sky/extended"/>
+    </s>
+    <s k="generator"><label>Generators</label>
+        <s k="random_power_law"><label>Random, power-law in flux</label>
+            <import group="sky/random_generator_common"/>
+            <s k="power"><label>Power law index</label>
+                <type name="double" default="0.0"/>
+                <desc>Power law exponent describing number per unit flux
+                    density.</desc></s>
+            <import group="sky/filter"/>
+            <import group="sky/extended"/>
+        </s>
+        <s k="random_broken_power_law">
+            <label>Random, broken power-law in flux</label>
+            <import group="sky/random_generator_common"/>
+            <s k="power1"><label>Power law index 1</label>
+                <type name="double" default="0.0"/>
+                <desc>Power law exponent describing number per unit flux
+                    density in region 1.</desc></s>
+            <s k="power2"><label>Power law index 2</label>
+                <type name="double" default="0.0"/>
+                <desc>Power law exponent describing number per unit flux
+                    density in region 2.</desc></s>
+            <s k="threshold"><label>Threshold [Jy]</label>
+                <type name="double" default="0.0"/>
+                <desc>Threshold flux density for the intersection of region
+                    1 and 2, in Jy. Region 1 is less than the threshold;
+                    Region 2 is greater than the threshold.</desc></s>
+            <import group="sky/filter"/>
+            <import group="sky/extended"/>
+        </s>
+        <s k="grid"><label>Grid at phase centre</label>
+            <depends k="observation/mode" v="Tracking"/>
+            <s k="side_length"><label>Side length of grid (no. sources)</label>
+                <type name="UInt" default="0"/>
+                <desc>Side length of the generated grid. A value greater
+                    than 0 will activate the grid generator.</desc></s>
+            <s k="fov_deg"><label>Field-of-view [deg]</label>
+                <type name="DoubleRange" default="0.0">0,180.0</type>
+                <desc>Field-of-view spanned by the grid centre, in
+                    degrees.</desc></s>
+            <s k="mean_flux_jy"><label>Mean Stokes I flux [Jy]</label>
+                <type name="UnsignedDouble" default="0.0"/>
+                <desc>The mean of generated Stokes I fluxes, in Jy.</desc></s>
+             <s k="std_flux_jy">
+                <label>Standard deviation of Stokes I flux [Jy]</label>
+                <type name="UnsignedDouble" default="0.0"/>
+                <desc>The standard deviation of generated Stokes I fluxes,
+                    in Jy.</desc></s>
+            <import group="sky/random_seed"/>
+            <import group="sky/extended"/>
+        </s>
+        <s k="healpix"><label>HEALPix (uniform, all sky) grid</label>
+            <s k="nside"><label>Nside</label>
+                <type name="UInt" default="0"/>
+                <desc>HEALPix Nside parameter. A value greater than 0 will
+                    activate the HEALPix generator, which will produce
+                    points evenly spaced over the whole sky. The total
+                    number of points is 12 * Nside * Nside.</desc></s>
+            <s k="amplitude"><label>Amplitude</label>
+                <type name="double" default="1.0"/>
+                <desc>Amplitude of generated HEALPix points, in Jy.</desc></s>
+            <import group="sky/filter"/>
+            <import group="sky/extended"/>
+        </s>
+    </s>
+    <s k="spectral_index"><label>Spectral index override settings</label>
+        <s k="override">
+            <label>Override source spectral index values</label>
+            <type name="bool" default="false"/>
+            <desc>If <b>true</b>, override all source spectral index values
+                using the parameters below.</desc></s>
+        <s k="ref_frequency_hz"><label>Reference frequency [Hz]</label>
+            <type name="UnsignedDouble" default="0.0"/>
+            <depends key="sky/spectral_index/override" value="true"/>
+            <desc>Reference frequency of all sources in the final
+                sky model.</desc></s>
+        <s k="mean"><label>Spectral index mean</label>
+            <type name="double" default="0.0"/>
+            <depends key="sky/spectral_index/override" value="true"/>
+            <desc>Mean spectral index of all sources in the final
+                sky model.</desc></s>
+        <s k="std_dev"><label>Spectral index std. dev.</label>
+            <type name="double" default="0.0"/>
+            <depends key="sky/spectral_index/override" value="true"/>
+            <desc>Standard deviation of spectral index values for all sources
+                in the final sky model.</desc></s>
+        <s k="seed"><label>Random seed</label>
+            <type name="RandomSeed" default="1"/>
+            <depends key="sky/spectral_index/override" value="true"/>
+            <desc>Random number generator seed used for random
+                distributions.</desc></s>
+    </s>
+    <s k="common_flux_filter">
+        <label>Common source flux filtering settings</label>
+        <s k="flux_min"><label>Flux density min [Jy]</label>
+            <type name="DoubleRangeExt" default="min">-MAX,MAX,min,max</type>
+            <desc>Minimum flux density allowed by the filter, in Jy. <b>Note
+                that this filter is applied on a per-channel basis after
+                scaling all source fluxes by the spectral index.</b></desc></s>
+        <s k="flux_max"><label>Flux density max [Jy]</label>
+            <type name="DoubleRangeExt" default="max">-MAX,MAX,min,max</type>
+            <desc>Maximum flux density allowed by the filter, in Jy. <b>Note
+                that this filter is applied on a per-channel basis after
+                scaling all source fluxes by the spectral index.</b></desc></s>
+    </s>
+    <s key="advanced"><label>Advanced settings</label>
+        <s k="zero_failed_gaussians">
+            <label>Remove failed Gaussian sources</label>
+            <type name="bool" default="false"/>
+            <desc>If <b>true</b>, remove (set to zero) sources for which
+                Gaussian width parameter solutions have failed. This can
+                occur for sources very far from the phase centre. If
+                <b>false</b> (the default), sources with failed Gaussian
+                parameter solutions are modelled as point sources.</desc></s>
+        <s k="apply_horizon_clip"><label>Apply horizon clip</label>
+            <type name="bool" default="true"/>
+            <desc>If <b>true</b>, clip sources below the horizon of every
+                station at each time step. This is a benefit for all-sky
+                models, where removing a large number of sources below the
+                horizon can save a significant amount of time. However, to
+                avoid a wasted check, set this to <b>false</b> if the sky
+                model covers a small area which is known to be always above
+                every station's horizon for the whole observation.</desc></s>
+    </s>
+    <s k="output_text_file"><label>Output sky model text file</label>
+        <type name="OutputFile" default=""/>
+        <desc>Path used to save the final sky model as a text
+            file (useful for debugging). Leave blank if not required.</desc>
+        <s k="use_named_columns"><label>Use named column format</label>
+            <type name="bool" default="true"/>
+            <desc>If true, save the final sky model as a text file containing
+            a format string with named columns, compatible with
+            LOFAR/BBS/DP3/WSClean, and described at
+            https://www.astron.nl/lofarwiki/doku.php?id=public:user_software:documentation:makesourcedb
+            (which can also be read by OSKAR 2.12 or later).
+            If false, save the sky model in the fixed-column format supported
+            by all versions of OSKAR.</desc>
+        </s>
+        <s k="use_degrees"><label>Use degrees in (RA, Dec) columns</label>
+            <depends k="sky/output_text_file/use_named_columns" v="true" />
+            <type name="bool" default="true"/>
+            <desc>If true, (RA, Dec) coordinate columns will be labelled
+                "RaD" and "DecD", and values will be written in degrees,
+                instead of having a "deg" suffix added.</desc>
+        </s>
+        <s k="write_name"><label>Write a source name column</label>
+            <depends k="sky/output_text_file/use_named_columns" v="true" />
+            <type name="bool" default="false"/>
+            <desc>If true, a source name column will be written to the file.
+                Source names are ignored by OSKAR, and are constructed
+                using "s" followed by a (1-based) integer index value.</desc>
+        </s>
+        <s k="write_type"><label>Write a source type column</label>
+            <depends k="sky/output_text_file/use_named_columns" v="true" />
+            <type name="bool" default="false"/>
+            <desc>If true, a source type column will be written to the file.
+                Source types will be written as POINT or GAUSSIAN, depending
+                on whether they have non-zero major and minor axes.</desc>
+        </s>
+    </s>
+</s>
+<!-- END [oskar_sky_model] -->
+
+    
+<!-- BEGIN [oskar_observation iter:0,import:2] -->
+<s k="observation"><label>Observation settings</label>
+    <desc>These parameters are used to specify the observation.</desc>
+    <s k="mode" priority="1"><label>Observation mode</label>
+    <type name="OptionList" default="Tracking">Tracking,Drift scan</type>
+    <desc>The observation mode. This is either <b>tracking</b> (the default)
+        or <b>drift scan.</b></desc></s>
+    <s k="phase_centre_ra_deg" priority="1">
+        <label>Phase centre RA [deg]</label>
+        <type name="DoubleList" default="0"/>
+        <depends k="observation/mode" v="Tracking"/>
+        <desc>Right Ascension of the observation pointing (phase centre),
+            in degrees.</desc></s>
+    <s k="phase_centre_dec_deg" priority="1">
+        <label>Phase centre Dec [deg]</label>
+        <type name="DoubleList" default="0"/>
+        <depends k="observation/mode" v="Tracking"/>
+        <desc>Declination of the observation pointing (phase centre),
+            in degrees.</desc></s>
+    <s k="pointing_file"><label>Station pointing file</label>
+        <type name="InputFile" default=""/>
+        <desc>Pathname to optional station pointing file, which can be used
+            to override the beam direction for any or all stations in the
+            telescope model. See the accompanying documentation for a
+            description of a station pointing file.</desc></s>
+    <s k="start_frequency_hz" required="true">
+        <label>Start frequency [Hz]</label>
+        <type name="UnsignedDouble"/>
+        <desc>The frequency at the midpoint of the first channel, in Hz.
+        </desc></s>
+    <s k="num_channels" priority="1"><label>Number of frequency channels</label>
+        <type name="IntPositive" default="1"/>
+        <desc>Number of frequency channels to use.</desc></s>
+    <s k="frequency_inc_hz" priority="1"><label>Frequency increment [Hz]</label>
+        <type name="UnsignedDouble" default="0"/>
+        <desc>The frequency increment between successive channels, in Hz.
+        </desc></s>
+    <s k="start_time_utc" required="true"><label>Start time (UTC)</label>
+        <type name="DateTime"/>
+        <desc>The start time and date for the observation. This can be either
+            a MJD value or a string with one of the following formats:
+            <ul>
+              <li><b><code>d-M-yyyy h:m:s.z</code></b></li>
+              <li><b><code>yyyy/M/d/h:m:s.z</code></b></li>
+              <li><b><code>yyyy-M-d h:m:s.z</code></b></li>
+              <li><b><code>yyyy-M-dTh:m:s.z</code></b></li>
+            </ul>
+            where:
+            <ul>
+              <li><b>d</b> is the day number (1 to 31)</li>
+              <li><b>M</b> is the month (1 to 12)</li>
+              <li><b>yyyy</b> is the year (4 digits)</li>
+              <li><b>h</b> is the hour (0 to 23)</li>
+              <li><b>m</b> is minutes (0 to 59)</li>
+              <li><b>s</b> is seconds (0 to 59)</li>
+              <li><b>z</b> is milliseconds (0 to 999)</li>
+            </ul>
+        </desc></s>
+    <s k="length" required="true">
+        <label>Observation length [sec, or hh:mm:ss]</label>
+        <type name="Time"/>
+        <desc>The observation length either in seconds, or in hours, minutes
+            and seconds as a formatted string <b><code>h:m:s.z</code></b>,
+            where:
+            <ul>
+              <li><b>h</b> is the hour (0 to 23)</li>
+              <li><b>m</b> is minutes (0 to 59)</li>
+              <li><b>s</b> is seconds (0 to 59)</li>
+              <li><b>z</b> is milliseconds (0 to 999)</li>
+            </ul></desc></s>
+    <s k="num_time_steps" priority="1"><label>Number of time steps</label>
+        <type name="IntPositive" default="1"/>
+        <desc>Number of time steps in the output data during the observation
+            length. This corresponds to the number of correlator dumps for
+            interferometer simulations, and the number of beam pattern
+            snapshots for beam pattern simulations.</desc></s>
+    <!-- Advanced settings: Not yet implemented
+    <s k="advanced"><label>Advanced observation settings</label>
+        <s k="delta_tai_utc_sec"><label>TAI-UTC offset [sec]</label>
+            <type name="Double" default="35.0"/>
+            <desc>Difference between UTC and TAI, in seconds. This is the
+                accumulated number of leap seconds added to UTC relative to TAI
+                for the given observation date.</desc></s>
+        <s k="delta_ut1_utc_sec"><label>UT1-UTC offset [sec]</label>
+            <type name="Double" default="0.0"/>
+            <desc>Difference between UTC and UT1, in seconds, for the given
+                observation date. Set to zero if not known.</desc></s>
+        <s k="pm_x_arcsec"><label>Polar motion x component [arcsec]</label>
+            <type name="Double" default="0.0"/>
+            <desc>The x-component of polar motion, in arcsec, for the given
+                observation date. Set to zero if not known.</desc></s>
+        <s k="pm_y_arcsec"><label>Polar motion y component [arcsec]</label>
+            <type name="Double" default="0.0"/>
+            <desc>The y-component of polar motion, in arcsec, for the given
+                observation date. Set to zero if not known.</desc></s>
+    </s>
+    -->
+</s>
+<!-- END [oskar_observation] -->
+
+    
+<!-- BEGIN [oskar_telescope_model iter:0,import:3] -->
+<s k="telescope">
+    <label>Telescope model settings</label>
+    <desc>These parameters specify the contents of the telescope model.</desc>
+    <s k="input_directory" required="true"><label>Input directory</label>
+        <type name="InputDirectory"/>
+        <desc>Path to a directory containing the telescope configuration
+            data. See the accompanying documentation for a description
+            of an OSKAR telescope model directory.</desc></s>
+    <s k="normalise_beams_at_phase_centre" priority="1">
+        <label>Normalise beams at phase centre</label>
+        <type name="bool" default="true"/>
+        <desc>If <b>true</b>, then scale the amplitude of every station beam
+            at the interferometer phase centre to precisely 1.0 for each time
+            snapshot. This effectively performs an amplitude calibration for
+            a source at the phase centre.</desc></s>
+    <s k="allow_station_beam_duplication" priority="1">
+        <label>Allow station beam duplication</label>
+        <type name="bool" default="false" />
+        <desc>If enabled, the station type map from the telescope model is
+            used to duplicate beams from common station configurations. This
+            can significantly reduce the simulation time if there are only a
+            limited number of station types, but <b>when using a telescope
+            model with long baselines, source positions will not shift with
+            respect to each station's horizon if this option is enabled.</b>
+            </desc></s>
+    <s k="pol_mode" priority="1"><label>Polarisation mode</label>
+        <type name="OptionList" default="Full">Full, Scalar</type>
+        <desc>The polarisation mode of simulations which use the telescope
+            model. If this is <b>Scalar</b>, then only Stokes I visibility
+            data will be simulated, and scalar element responses will be used
+            when evaluating station beams. If this is <b>Full</b> (the default)
+            then correlation products from both polarisations will be
+            simulated. <b>Note that scalar mode can be significantly faster.</b>
+        </desc></s>
+    <s k="station_type" priority="1"><label>Station type</label>
+        <type name="OptionList" default="A">
+            Aperture array,Isotropic beam,Gaussian beam,VLA (PBCOR)
+        </type>
+        <desc>The type of each station in the interferometer. A simple,
+            time-invariant Gaussian station beam can be used instead of an
+            aperture array beam if required for testing. All station beam
+            effects can be disabled by selecting 'Isotropic beam'.</desc></s>
+    <s k="aperture_array"><label>Aperture array settings</label>
+        <depends k="telescope/station_type" v="Aperture array" />
+        
+<!-- BEGIN [oskar_telescope_AA_array iter:1,import:0] -->
+<s k="array_pattern">
+    <label>Array pattern settings</label>
+    <s k="enable"><label>Enable array pattern</label>
+        <type name="bool" default="true"/>
+        <desc>If true, then the contribution to the station beam from the
+            array pattern (given by beamforming the antennas in the station)
+            is evaluated. If false, then the array pattern is
+            ignored.</desc></s>
+    <s k="normalise"><label>Normalise array pattern</label>
+        <depends k="telescope/aperture_array/array_pattern/enable" v="true"/>
+        <type name="bool" default="false"/>
+        <desc>If true, the amplitude of each station beam will be divided by
+            the number of antennas in the station; if false, then this
+            normalisation is not performed.</desc></s>
+    <s k="element"><label>Element settings (overrides)</label>
+        <depends k="telescope/aperture_array/array_pattern/enable" v="true"/>
+        <s k="position_error_xy_m">
+            <label>Element (x,y) position std.dev. [m]</label>
+            <type name="double" default="0.0"/>
+            <desc>The standard deviation of the antenna xy-position
+                uncertainties. If set, this will override the contents
+                of the station files.</desc></s>
+        <s k="x_gain"><label>X element gain</label>
+            <type name="double" default="0.0"/>
+            <desc>Mean element amplitude gain factor. If set (and
+                &amp;gt; 0.0), this will override the contents of the
+                station files.</desc></s>
+        <s k="y_gain"><label>Y element gain</label>
+            <type name="double" default="0.0"/>
+            <desc>Mean element amplitude gain factor. If set (and
+                &amp;gt; 0.0), this will override the contents of the
+                station files.</desc></s>
+        <s k="x_gain_error_fixed">
+            <label>X element gain std.dev. (systematic)</label>
+            <type name="double" default="0.0"/>
+            <desc>Systematic element amplitude gain standard deviation.
+                If set, this will override the contents of the station
+                files.</desc></s>
+        <s k="y_gain_error_fixed">
+            <label>Y element gain std.dev. (systematic)</label>
+            <type name="double" default="0.0"/>
+            <desc>Systematic element amplitude gain standard deviation.
+                If set, this will override the contents of the station
+                files.</desc></s>
+        <s k="x_gain_error_time">
+            <label>X element gain std.dev. (time-variable)</label>
+            <type name="double" default="0.0"/>
+            <desc>Time-variable element amplitude gain standard deviation.
+                If set, this will override the contents of the station
+                files.</desc></s>
+        <s k="y_gain_error_time">
+            <label>Y element gain std.dev. (time-variable)</label>
+            <type name="double" default="0.0"/>
+            <desc>Time-variable element amplitude gain standard deviation.
+                If set, this will override the contents of the station
+                files.</desc></s>
+        <s k="x_phase_error_fixed_deg">
+            <label>X element phase std.dev. (systematic) [deg]</label>
+            <type name="double" default="0.0"/>
+            <desc>Systematic element phase standard deviation. If set, this
+                will override the contents of the station files.</desc></s>
+        <s k="y_phase_error_fixed_deg">
+            <label>Y element phase std.dev. (systematic) [deg]</label>
+            <type name="double" default="0.0"/>
+            <desc>Systematic element phase standard deviation. If set, this
+                will override the contents of the station files.</desc></s>
+        <s k="x_phase_error_time_deg">
+            <label>X element phase std.dev. (time-variable) [deg]</label>
+            <type name="double" default="0.0"/>
+            <desc>Time-variable element phase standard deviation. If set, this
+                will override the contents of the station files.</desc></s>
+        <s k="y_phase_error_time_deg">
+            <label>Y element phase std.dev. (time-variable) [deg]</label>
+            <type name="double" default="0.0"/>
+            <desc>Time-variable element phase standard deviation. If set, this
+                will override the contents of the station files.</desc></s>
+        <s k="x_cable_length_error_m">
+            <label>X element cable length error std.dev. [m]</label>
+            <type name="double" default="0.0"/>
+            <desc>Element cable length error standard deviation, in metres.
+                If set, this will override the contents of the station files.
+            </desc></s>
+        <s k="y_cable_length_error_m">
+            <label>Y element cable length error std.dev. [m]</label>
+            <type name="double" default="0.0"/>
+            <desc>Element cable length error standard deviation, in metres.
+                If set, this will override the contents of the station files.
+            </desc></s>
+        <s k="x_orientation_error_deg">
+            <label>X element orientation std.dev. [deg]</label>
+            <type name="double" default="0.0"/>
+            <desc>The standard deviation of the element orientation error.
+                If set, this will override the contents of the station
+                files.</desc></s>
+        <s k="y_orientation_error_deg">
+            <label>Y element orientation std.dev. [deg]</label>
+            <type name="double" default="0.0"/>
+            <desc>The standard deviation of the element orientation error.
+                If set, this will override the contents of the station
+                files.</desc></s>
+        <s k="seed_position_xy_errors">
+            <label>Random seed (x,y position errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for antenna xy-position
+                error distribution.</desc></s>
+        <s k="seed_time_variable_errors">
+            <label>Random seed (time-variable errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for time variable
+                error distributions.</desc></s>
+        <s k="seed_x_gain_errors">
+            <label>Random seed (X systematic gain errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for systematic gain
+                error distribution.</desc></s>
+        <s k="seed_y_gain_errors">
+            <label>Random seed (Y systematic gain errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for systematic gain
+                error distribution.</desc></s>
+        <s k="seed_x_phase_errors">
+            <label>Random seed (X systematic phase errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for systematic
+                phase error distribution.</desc></s>
+        <s k="seed_y_phase_errors">
+            <label>Random seed (Y systematic phase errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for systematic
+                phase error distribution.</desc></s>
+        <s k="seed_x_cable_length_errors">
+            <label>Random seed (X cable length errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for antenna
+                cable length error distribution.</desc></s>
+        <s k="seed_y_cable_length_errors">
+            <label>Random seed (Y cable length errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for antenna
+                cable length error distribution.</desc></s>
+        <s k="seed_x_orientation_error">
+            <label>Random seed (X orientation errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for antenna X
+                orientation error distribution.</desc></s>
+        <s k="seed_y_orientation_error">
+            <label>Random seed (Y orientation errors)</label>
+            <type name="RandomSeed" default="1"/>
+            <desc>Random number generator seed used for antenna Y
+                orientation error distribution.</desc></s>
+    </s>
+</s>
+<!-- END [oskar_telescope_AA_array] -->
+
+        
+<!-- BEGIN [oskar_telescope_AA_element iter:1,import:1] -->
+<s k="element_pattern">
+    <label>Element pattern settings</label>
+    <s k="enable_numerical">
+        <label>Enable numerical patterns if present</label>
+        <type name="bool" default="true" />
+        <desc>If <b>true</b>, make use of any available numerical
+            element pattern files. If numerical pattern data are
+            missing, the functional type will be used instead.</desc></s>
+    <s k="max_order"><label>Maximum order of spherical wave pattern</label>
+        <type name="IntRangeExt" default="all">0,MAX,all</type>
+        <desc>For numerically-defined spherical wave patterns, the maximum
+            order of the spherical wave to load.</desc></s>
+    <s k="normalise"><label>Normalise element pattern</label>
+        <type name="bool" default="false" />
+        <desc>If true, the amplitude of each element beam will be normalised
+            to its value at the zeith; if false, then this
+            normalisation is not performed.</desc></s>
+    <s k="swap_xy"><label>Swap X and Y</label>
+        <type name="bool" default="false" />
+        <desc>This setting should be considered a hack to swap the order of
+            the X and Y responses in the output, if they come out the
+            wrong way when using numerically-defined patterns.</desc></s>
+    <s k="functional_type"><label>Functional pattern type</label>
+        <type name="OptionList" default="Dipole">
+            Dipole,Isotropic (unpolarised)
+        </type>
+        <desc>The type of functional pattern to apply to the elements,
+            if not using a numerically-defined pattern.</desc></s>
+    <s k="dipole_length"><label>Dipole length</label>
+        <type name="double" default="0.5" />
+        <depends k="telescope/aperture_array/element_pattern/functional_type"
+            v="Dipole"/>
+        <desc>The length of the dipole, if using dipole elements.</desc></s>
+    <s k="dipole_length_units"><label>Dipole length units</label>
+        <type name="OptionList" default="Wavelengths">Wavelengths,Metres</type>
+        <depends k="telescope/aperture_array/element_pattern/functional_type"
+            v="Dipole"/>
+        <desc>The units used to specify the dipole length (metres or
+            wavelengths), if using dipole elements.</desc></s>
+    <s k="taper"><label>Tapering options</label>
+        <s k="type"><label>Tapering type</label>
+            <type name="OptionList" default="None">None,Cosine,Gaussian</type>
+            <desc>The type of tapering function to apply to the element
+                pattern.</desc></s>
+        <s k="cosine_power"><label>Cosine power</label>
+            <type name="double" default="1.0"/>
+            <depends k="telescope/aperture_array/element_pattern/taper/type"
+                v="Cosine" />
+            <desc>If a cosine element taper is selected, this setting
+                gives the power of the cosine(theta) function.</desc></s>
+        <s k="gaussian_fwhm_deg"><label>Gaussian FWHM [deg]</label>
+            <type name="double" default="45.0"/>
+            <depends k="telescope/aperture_array/element_pattern/taper/type"
+                v="Gaussian" />
+            <desc>If a Gaussian element taper is selected, this setting
+                gives the full-width half maximum value of the
+                Gaussian, in degrees.</desc></s>
+    </s>
+</s>
+<!-- END [oskar_telescope_AA_element] -->
+
+    </s>
+    
+<!-- BEGIN [oskar_telescope_gaussian iter:1,import:2] -->
+<s k="gaussian_beam"><label>Gaussian station beam settings</label>
+    <depends k="telescope/station_type" v="Gaussian beam" />
+    <s k="elliptical">
+        <label>Use elliptical Gaussians</label>
+        <type name="bool" default="false" />
+        <desc>If set, elliptical Gaussians are used to model station beams.
+        </desc></s>
+    <s k="ref_freq_hz"><label>Reference frequency [Hz]</label>
+        <type name="double" default="0.0" />
+        <desc>The reference frequency of the specified FWHM, in Hz.</desc></s>
+    <s k="fwhm_deg"><label>Gaussian FWHM [deg]</label>
+        <depends k="telescope/gaussian_beam/elliptical" v="false" />
+        <type name="double" default="0.0" />
+        <desc>For stations using a simple Gaussian beam, this is the
+            full-width half maximum of the Gaussian station beam at the
+            reference frequency, in degrees.</desc></s>
+    <s k="x_fwhm_major_deg"><label>X Gaussian FWHM major axis [deg]</label>
+        <depends k="telescope/gaussian_beam/elliptical" v="true" />
+        <type name="double" default="0.0" />
+        <desc>The full-width half maximum of the X-polarised Gaussian station
+            beam major axis at the reference frequency, in degrees.</desc></s>
+    <s k="x_fwhm_minor_deg"><label>X Gaussian FWHM minor axis [deg]</label>
+        <depends k="telescope/gaussian_beam/elliptical" v="true" />
+        <type name="double" default="0.0" />
+        <desc>The full-width half maximum of the X-polarised Gaussian station
+            beam minor axis at the reference frequency, in degrees.</desc></s>
+    <s k="x_angle_deg"><label>X Gaussian position angle [deg]</label>
+        <depends k="telescope/gaussian_beam/elliptical" v="true" />
+        <type name="double" default="0.0" />
+        <desc>The position angle of the X-polarised Gaussian station beam
+            major axis at the reference frequency, in degrees.</desc></s>
+    <s k="y_fwhm_major_deg"><label>Y Gaussian FWHM major axis [deg]</label>
+        <depends k="telescope/gaussian_beam/elliptical" v="true" />
+        <type name="double" default="0.0" />
+        <desc>The full-width half maximum of the Y-polarised Gaussian station
+            beam major axis at the reference frequency, in degrees.</desc></s>
+    <s k="y_fwhm_minor_deg"><label>Y Gaussian FWHM minor axis [deg]</label>
+        <depends k="telescope/gaussian_beam/elliptical" v="true" />
+        <type name="double" default="0.0" />
+        <desc>The full-width half maximum of the Y-polarised Gaussian station
+            beam minor axis at the reference frequency, in degrees.</desc></s>
+    <s k="y_angle_deg"><label>Y Gaussian position angle [deg]</label>
+        <depends k="telescope/gaussian_beam/elliptical" v="true" />
+        <type name="double" default="0.0" />
+        <desc>The position angle of the Y-polarised Gaussian station beam
+            major axis at the reference frequency, in degrees.</desc></s>
+</s>
+<!-- END [oskar_telescope_gaussian] -->
+
+    <s k="ionosphere_screen_type"><label>Ionosphere screen type</label>
+        <type name="OptionList" default="None">None,External</type>
+        <desc>Type of ionospheric phase screen to use.</desc></s>
+    <s k="external_tec_screen"><label>External TEC screen</label>
+        <depends k="telescope/ionosphere_screen_type" v="External"/>
+        <desc>External ionospheric TEC screen parameters.</desc>
+        <s k="input_fits_file"><label>Input FITS file</label>
+            <type name="InputFile"/>
+            <desc>Path to a FITS file written by ARatmospy to use
+               as a TEC screen.</desc></s>
+        <s k="screen_height_km"><label>Screen height [km]</label>
+            <type name="UnsignedDouble" default="300" />
+            <desc>Height of ionospheric screen, in kilometres.</desc></s>
+        <s k="screen_pixel_size_m"><label>Screen pixel size [m]</label>
+            <type name="DoubleRangeExt" default="file">0,MAX,file</type>
+            <desc>Pixel size of ionospheric screen, in metres.</desc></s>
+        <s k="screen_time_interval_sec">
+            <label>Screen time interval [sec]</label>
+            <type name="DoubleRangeExt" default="file">-1,MAX,file</type>
+            <desc>Time interval between ionospheric screens,
+                in seconds.</desc></s>
+    </s>
+    <s k="isoplanatic_screen"><label>Assume isoplanatic screen</label>
+        <depends k="telescope/ionosphere_screen_type" v="External"/>
+        <type name="bool" default="false"/>
+        <desc>If true, phase screens will be treated as isoplanatic,
+            i.e. the same value will be used for all sources in the field.</desc>
+    </s>
+    <!--
+    <s k="output_directory"><label>Output directory</label>
+        <type name="OutputFile" default=""/>
+        <desc>Path used to save the final telescope model directory, excluding
+            any element pattern data (useful for debugging). Leave blank if not
+            required.</desc></s>
+    -->
+</s>
+<!-- END [oskar_telescope_model] -->
+
+    
+<!-- BEGIN [oskar_interferometer iter:0,import:4] -->
+<s k="interferometer"><label>Interferometer settings</label>
+    <desc>These settings are used only when running the interferometer
+        simulation.</desc>
+    <s k="channel_bandwidth_hz" priority="1"><label>Channel bandwidth [Hz]</label>
+        <type name="UnsignedDouble" default="0"/>
+        <desc>The channel width, in Hz, used to simulate bandwidth smearing.
+            (Note that this can be different to the frequency increment if
+            channels do not cover a contiguous frequency range.)</desc></s>
+    <s k="time_average_sec" priority="1"><label>Time average [sec]</label>
+        <type name="UnsignedDouble" default="0"/>
+        <depends k="observation/mode" v="Tracking"/>
+        <desc>The correlator time-average duration, in seconds, used to
+            simulate time averaging smearing.</desc></s>
+    <s k="max_time_samples_per_block" priority="1">
+        <label>Max. time samples per block</label>
+        <type name="uint" default="8"/>
+        <desc>The maximum number of time samples held in memory before being
+            written to disk.</desc></s>
+    <s k="max_channels_per_block" priority="1">
+        <label>Max. channels per block</label>
+        <type name="IntRangeExt" default="auto">0,MAX,auto</type>
+        <desc>The maximum number of channels held in memory before being
+            written to disk.</desc></s>
+    <s k="correlation_type" priority="1"><label>Correlation type</label>
+        <type name="OptionList" default="Cross-correlations">
+            Cross-correlations,Auto-correlations,Both
+        </type>
+        <desc>The type of correlations to produce: either cross-correlations,
+            auto-correlations, or both.</desc></s>
+    <s k="use_casa_phase_convention">
+        <label>Use CASA/VLA phase convention</label>
+        <type name="Bool" default="true"/>
+        <desc>If true, then use a CASA-compatible convention for the sign of
+            baseline coordinates and visibility phases. <b>Note that as of
+            OSKAR 2.10, this is now enabled by default - if it is important to
+            maintain the opposite signs for compatibility with data saved from
+            previous versions of OSKAR, set this to false.</b></desc></s>
+    <s k="uv_filter_min"><label>UV range filter min</label>
+        <type name="DoubleRangeExt" default="min">0,MAX,min,max</type>
+        <desc>The minimum value of the baseline UV length allowed by the
+            filter. <b>Note that visibilities on baseline UV lengths outside
+            this range will not be evaluated!</b></desc></s>
+    <s k="uv_filter_max"><label>UV range filter max</label>
+        <type name="DoubleRangeExt" default="max">0,MAX,min,max</type>
+        <desc>The maximum value of the baseline UV length allowed by the
+            filter. <b>Note that visibilities on baseline UV lengths outside
+            this range will not be evaluated!</b></desc></s>
+    <s k="uv_filter_units"><label>UV range filter units</label>
+        <type name="OptionList" default="W">Wavelengths,Metres</type>
+        <desc>The units of the baseline UV length filter values.</desc></s>
+
+    
+<!-- BEGIN [oskar_interferometer_noise iter:1,import:3] -->
+<s k="noise"><label>System noise</label>
+    <desc>Settings specifying station based additive uncorrelated,
+        direction-independent, Gaussian noise. The noise RMS is specified
+        in terms of the flux density of an unpolarised source measured in a
+        single polarisation of the antennas.</desc>
+    <s k="enable"><label>Enable</label>
+        <type name="bool" default="false"/>
+        <desc>If <b>true</b>, noise addition is enabled.</desc></s>
+    <s k="seed"><label>Noise seed</label>
+        <type name="RandomSeed" default="1"/>
+        <depends k="interferometer/noise/enable" v="true"/>
+        <desc>Random number generator seed.</desc></s>
+    <s k="freq"><label>Frequency selection</label>
+        <type name="OptionList" default="T">
+            Telescope model,Observation settings,Data file,Range
+        </type>
+        <depends k="interferometer/noise/enable" v="true"/>
+        <desc>Selection of the list of frequencies for which noise values
+            are defined:
+            <ul>
+            <li><b>Telescope model</b>: frequencies are loaded from a data
+            file in the telescope model directory.</li>
+            <li><b>Observation settings</b>: frequencies are defined by the
+            observation settings.</li>
+            <li><b>Data file</b>: frequencies are loaded from the specified
+            data file.</li>
+            <li><b>Range</b>: frequencies are specified by the range
+            parameters.</li>
+            </ul></desc>
+        <s k="file"><label>Data file</label>
+            <type name="InputFile" default=""/>
+            <depends k="interferometer/noise/freq" v="Data file"/>
+            <desc>Data file consisting of an ASCII list of frequencies,
+                in Hz.</desc></s>
+        <s k="number"><label>Number of frequencies</label>
+            <type name="uint" default="0"/>
+            <depends k="interferometer/noise/freq" v="Range"/>
+            <desc>Number of frequencies.</desc></s>
+        <s k="start"><label>Start frequency [Hz]</label>
+            <type name="UnsignedDouble" default="0"/>
+            <depends k="interferometer/noise/freq" v="Range"/>
+            <desc>Start frequency, in Hz.</desc></s>
+        <s k="inc"><label>Frequency increment [Hz]</label>
+            <type name="UnsignedDouble" default="0"/>
+            <depends k="interferometer/noise/freq" v="Range"/>
+            <desc>Frequency increment, in Hz.</desc></s>
+    </s>
+   <s k="rms"><label>Noise RMS</label>
+        <type name="OptionList" default="T">
+            Telescope model,Data file,Range
+        </type>
+        <depends k="interferometer/noise/enable" v="true"/>
+        <desc>RMS noise value specification:
+            <ul>
+            <li><b>Telescope model</b>: values are loaded from files in the
+            telescope model directory.</li>
+            <li><b>Data file</b>: values are loaded from the specified
+            file.</li>
+            <li><b>Range</b>: values are evaluated according to the
+            specified range parameters.</li>
+            </ul>
+            Noise values are specified in Jy and represent the RMS noise in
+            terms of the flux of an unpolarised source measured in a single
+            polarisation of the detector. <i>Note that unless using the
+            telescope model, the noise RMS will be the same for each station
+            in the interferometer.</i></desc>
+        <s k="file"><label>Data file</label>
+            <type name="InputFile"/>
+            <depends k="interferometer/noise/rms" v="Data file"/>
+            <desc>Station RMS flux density data file. This is an ASCII file
+                consisting of a list of noise RMS values as a function of
+                frequency in Jy.</desc></s>
+        <s k="start"><label>Start [Jy]</label>
+            <type name="double" default="0"/>
+            <depends k="interferometer/noise/rms" v="Range"/>
+            <desc>Station RMS flux density range start value, in Jy. The range
+                is expanded linearly over the number of frequencies for which
+                noise is defined.</desc></s>
+        <s k="end"><label>End [Jy]</label>
+            <type name="double" default="0"/>
+            <depends k="interferometer/noise/rms" v="Range"/>
+            <desc>Station RMS flux density range end value, in Jy. The range
+                is expanded linearly over the number of frequencies for which
+                noise is defined.</desc></s>
+    </s>
+</s>
+<!-- END [oskar_interferometer_noise] -->
+
+
+    <s k="oskar_vis_filename" priority="1">
+        <label>Output OSKAR visibility file</label>
+        <type name="OutputFile" default=""/>
+        <desc>Path of the OSKAR visibility output file containing the results
+            of the simulation. Leave blank if not required.</desc></s>
+    <s k="ms_filename" priority="1"><label>Output Measurement Set</label>
+        <type name="OutputFile" default=""/>
+        <desc>Path of the Measurement Set containing the results of the
+            simulation. Leave blank if not required.</desc></s>
+    <s k="zarr_filename" priority="1">
+        <label>Output Zarr visibility dataset</label>
+        <type name="OutputFile" default=""/>
+        <desc>Path of the Zarr visibility dataset containing the results of the
+            simulation. Leave blank if not required.</desc></s>
+    <s k="force_polarised_ms" priority="1">
+        <label>Force polarised Measurement Set</label>
+        <type name="Bool" default="false"/>
+        <desc>If <b>True</b>, always write the Measurment Set in polarised
+            format even if the simulation was run in the single polarisation
+            'Scalar' (or Stokes-I) mode. If <b>False</b>, the size of the
+            polarisation dimension in the the Measurement Set will be
+            determined by the simulation mode.</desc></s>
+    <s k="ms_dish_diameter">
+        <label>Measurement Set dish diameter [m]</label>
+        <type name="DoubleRangeExt" default="default">0,MAX,default</type>
+        <desc>Use this option if it is important to set the DISH_DIAMETER
+            column in the output Measurement Set's ANTENNA table to a specific
+            value. For aperture array stations, this should be set here, since
+            no shape is assumed or fitted otherwise.
+            The default if not set is 1 metre.</desc></s>
+    <s k="ignore_w_components">
+        <label>Ignore W-components</label>
+        <type name="Bool" default="false"/>
+        <desc>If enabled, baseline W-coordinate component values will be set
+            to 0. <b>This will disable W-smearing.
+            Use only if you know what you're doing!</b></desc></s>
+</s>
+<!-- END [oskar_interferometer] -->
+
+    
+<!-- BEGIN [oskar_beam_pattern iter:0,import:5] -->
+<s k="beam_pattern"><label>Beam pattern settings</label>
+    <desc>These settings are used only when running beam pattern
+        simulations.</desc>
+    <s k="all_stations" priority="1"><label>All stations</label>
+        <type name="bool" default="false"/>
+        <desc>If set, produce beams for all stations in the telescope
+            model; otherwise, for selected stations.</desc></s>
+    <s k="station_ids" priority="1"><label>Station ID(s)</label>
+        <type name="IntList" default="0"/>
+        <depends k="beam_pattern/all_stations" v="false"/>
+        <desc>The zero-based station ID number(s) to select from the
+            telescope model when generating beam pattern(s). More than one
+            station ID is specified using a CSV list.</desc></s>
+    <s k="coordinate_frame" priority="1"><label>Coordinate frame</label>
+        <type name="OptionList" default="Equatorial">Equatorial, Horizon</type>
+        <desc>Specification of the coordinate frame in which to evaluate
+            the beam pattern. Horizon-based beam patterns will cover the
+            entire sky.</desc></s>
+    <s k="coordinate_type"><label>Coordinate (grid) type</label>
+        <type name="OptionList" default="Beam image">
+            Beam image, Sky model
+        </type>
+        <desc>Specification of coordinates at which to evaluate the
+            beam pattern.
+            <ul>
+                <li><b>Beam image:</b> Tangent plane image, centred on the
+                    phase centre direction.</li>
+                <li><b>Sky model:</b> Evaluate beam only at the supplied
+                    coordinates.</li>
+            </ul></desc></s>
+    <s k="beam_image"><label>Beam image</label>
+        <depends k="beam_pattern/coordinate_type" v="Beam image"/>
+        <desc>Image of the beam, centred on the phase centre.</desc>
+        <s k="specify_cellsize"><label>Specify cellsize</label>
+            <depends k="beam_pattern/coordinate_frame" v="Equatorial"/>
+            <type name="bool" default="false"/>
+            <desc>If set, specify cellsize;
+                otherwise, specify field of view.</desc></s>
+        <s k="size" priority="1"><label>Image dimensions [pixels]</label>
+            <type name="IntList" default="256"/>
+            <desc>Image dimensions. If a single value is specified, the
+                image is assumed to have the same number of pixels along each
+                dimension.<br/>Example:
+                <ul>
+                    <li>A value of '256' results in a square image of size
+                        256 by 256 pixels.</li>
+                    <li>A value of '256,128' results in an image of 256 by 128
+                        pixels, with 256 pixels along the Right Ascension
+                        direction.</li>
+                </ul></desc></s>
+        <s k="fov_deg"><label>Field of view [deg]</label>
+            <type name="DoubleList" default="2.0"/>
+            <depends k="beam_pattern/beam_image/specify_cellsize" v="false"/>
+            <depends k="beam_pattern/coordinate_frame" v="Equatorial"/>
+            <desc>Field of view (FOV) in degrees (max 180.0). If a single value
+                is specified, the image is assumed to have the same FOV along
+                each dimension.<br/>Example:
+                <ul>
+                    <li>A value of '2.0' results in an image with a FOV of 2.0
+                        degrees in each dimension.</li>
+                    <li>A value of '2.0,1.0' results in an image with a FOV of
+                        2.0 degrees in Right Ascension, and 1.0 degrees in
+                        Declination.</li>
+                </ul></desc></s>
+        <s k="cellsize_arcsec"><label>Cellsize [arcsec]</label>
+            <type name="UnsignedDouble" default="1.0"/>
+            <depends k="beam_pattern/beam_image/specify_cellsize" v="true"/>
+            <depends k="beam_pattern/coordinate_frame" v="Equatorial"/>
+            <desc>The cell (pixel) size in arcseconds.</desc></s>
+    </s>
+    <s k="sky_model"><label>Sky model</label>
+        <depends k="beam_pattern/coordinate_type" v="Sky model"/>
+        <s k="file"><label>Input file</label>
+            <type name="InputFile"/>
+            <desc>Path to an input sky model file.</desc></s>
+    </s>
+    <!-- PROPOSED NEW FEATURE
+    <s k="healpix"><label>HEALPix settings</label>
+        <depends k="beam_pattern/coordinate_type" v="HEALPix"/>
+        <s k="nside"><label>Nside</label>
+            <type name="uint" default="128"/>
+            <desc>HEALPix Nside parameter. The total number of points is
+                12 * Nside * Nside</desc></s>
+    </s>
+    -->
+    <!-- PROPOSED NEW FEATURE
+    <s k="horizon_clip"><label>Horizon clip</label>
+        <type name="bool" default="true"/>
+        <desc>Zero the beam pattern below the horizon</desc></s>
+    -->
+    <s k="root_path" priority="1"><label>Output root path name</label>
+        <type name="OutputFile"/>
+        <desc>Root path name of the generated data file.
+            Appropriate suffixes and extensions will be added to this,
+            based on the settings below.</desc></s>
+    <s k="output"><label>Output options</label>
+        <s k="separate_time_and_channel">
+            <label>Separate time and channel</label>
+            <type name="bool" default="true"/>
+            <desc>Output files without performing any averaging over the
+                time or channel dimensions.</desc></s>
+        <s k="average_time_and_channel"><label>Average time and channel</label>
+            <type name="bool" default="false"/>
+            <desc>Output files after averaging over both the
+                time and channel dimensions.</desc></s>
+        <s k="average_single_axis"><label>Average single axis</label>
+            <type name="OptionList" default="None">None, Time, Channel</type>
+            <desc>Output files after averaging over the selected
+                dimension.</desc></s>
+    </s>
+    <s k="station_outputs"><label>Per-station outputs</label>
+        <s k="text_file"><label>Text file</label>
+            <s k="raw_complex"><label>Raw (complex) pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save the raw complex pattern in text
+                    files.</desc></s>
+            <s k="amp"><label>Amplitude pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save each amplitude (voltage) pattern in text
+                    files. This is given by the square root of the sum
+                    of the squares of the real and imaginary values.</desc></s>
+            <s k="phase"><label>Phase pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save each phase pattern in text files.</desc></s>
+            <s k="auto_power">
+                <label>Auto-correlation power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save each total intensity (auto-correlation)
+                    beam in text files.</desc></s>
+            <!-- <s k="ixr">
+                <label>Intrinsic cross-polarisation ratio (IXR)</label>
+                <type name="bool" default="false"/>
+                <depends k="telescope/pol_mode" v="Full"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save the IXR map of the beam in text
+                    files (see Carozzi and Woan, 2011).</desc></s> -->
+        </s>
+        <s k="hdf5_file"><label>HDF5 file</label>
+            <s k="raw_complex"><label>Raw (complex) pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save the raw complex pattern in HDF5
+                    files.</desc></s>
+            <s k="amp"><label>Amplitude pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save each amplitude (voltage) pattern in HDF5
+                    files. This is given by the square root of the sum
+                    of the squares of the real and imaginary values.</desc></s>
+            <s k="phase"><label>Phase pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save each phase pattern in HDF5 files.</desc></s>
+            <s k="auto_power">
+                <label>Auto-correlation power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save each total intensity (auto-correlation)
+                    beam in HDF5 files.</desc></s>
+        </s>
+        <s k="fits_image"><label>FITS image</label>
+            <depends k="beam_pattern/coordinate_type" v="Beam image"/>
+            <s k="amp"><label>Amplitude pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save each amplitude (voltage) pattern in FITS
+                    image files. This is given by the square root of the sum
+                    of the squares of the real and imaginary values.</desc></s>
+            <s k="phase"><label>Phase pattern</label>
+                <type name="bool" default="false"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save each phase pattern in FITS image
+                    files.</desc></s>
+            <s k="auto_power"><label>Auto-correlation power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save each total intensity (auto-correlation)
+                    beam in FITS image files.</desc></s>
+            <s k="auto_power_phase">
+                <label>Auto-correlation phase power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the phase of each total intensity
+                    (auto-correlation) beam in FITS image files.</desc></s>
+            <s k="auto_power_real">
+                <label>Auto-correlation power pattern (real)</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the real part of each total intensity
+                    (auto-correlation) beam in FITS image files.</desc></s>
+            <s k="auto_power_imag">
+                <label>Auto-correlation power pattern (imag)</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the imaginary part of each total intensity
+                    (auto-correlation) beam in FITS image files.</desc>
+            </s>
+            <!-- <s k="ixr">
+                <label>Intrinsic cross-polarisation ratio (IXR)</label>
+                <type name="bool" default="false"/>
+                <depends k="telescope/pol_mode" v="Full"/>
+                <depends k="beam_pattern/output/separate_time_and_channel"
+                    v="true"/>
+                <desc>If true, save the IXR map of each beam in FITS
+                    image files (see Carozzi and Woan, 2011).</desc></s> -->
+        </s>
+    </s>
+    <s k="telescope_outputs"><label>Telescope outputs</label>
+        <s k="text_file"><label>Text file</label>
+            <s k="cross_power_raw_complex">
+                <label>Cross-correlation raw power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam raw
+                    response from all specified stations as a text file.
+                </desc></s>
+            <s k="cross_power_amp">
+                <label>Cross-correlation amplitude power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam amplitude
+                    response from all specified stations as text files.
+                </desc></s>
+            <s k="cross_power_phase">
+                <label>Cross-correlation phase power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam phase
+                    response from all specified stations as text files.
+                </desc></s>
+        </s>
+        <s k="hdf5_file"><label>HDF5 file</label>
+            <s k="cross_power_raw_complex">
+                <label>Cross-correlation raw power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam raw
+                    response from all specified stations as a HDF5 file.
+                </desc></s>
+            <s k="cross_power_amp">
+                <label>Cross-correlation amplitude power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam amplitude
+                    response from all specified stations as HDF5 files.
+                </desc></s>
+            <s k="cross_power_phase">
+                <label>Cross-correlation phase power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam phase
+                    response from all specified stations as HDF5 files.
+                </desc></s>
+        </s>
+        <s k="fits_image"><label>FITS image</label>
+            <depends k="beam_pattern/coordinate_type" v="Beam image"/>
+            <s k="cross_power_amp">
+                <label>Cross-correlation amplitude power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam amplitude
+                    response from all specified stations in FITS
+                    image files.</desc></s>
+            <s k="cross_power_phase">
+                <label>Cross-correlation phase power pattern</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the average cross-power beam phase
+                    response from all specified stations in FITS
+                    image files.</desc></s>
+            <s k="cross_power_real">
+                <label>Cross-correlation power pattern (real)</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the real part of the average
+                    cross-power beam response from all specified stations in
+                    FITS image files.</desc></s>
+            <s k="cross_power_imag">
+                <label>Cross-correlation power pattern (imag)</label>
+                <type name="bool" default="false"/>
+                <desc>If true, save the imaginary part of the average
+                    cross-power beam response from all specified stations in
+                    FITS image files.</desc></s>
+        </s>
+    </s>
+    <s k="test_source"><label>Test source configuration</label>
+        <logic group="AND">
+            <depends k="telescope/pol_mode" v="Full"/>
+            <logic group="OR">
+                <depends k="beam_pattern/station_outputs/text_file/auto_power" v="true"/>
+                <depends k="beam_pattern/station_outputs/hdf5_file/auto_power" v="true"/>
+                <depends k="beam_pattern/station_outputs/fits_image/auto_power" v="true"/>
+                <depends k="beam_pattern/station_outputs/fits_image/auto_power_phase" v="true"/>
+                <depends k="beam_pattern/station_outputs/fits_image/auto_power_real" v="true"/>
+                <depends k="beam_pattern/station_outputs/fits_image/auto_power_imag" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/text_file/cross_power_raw_complex" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/hdf5_file/cross_power_raw_complex" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/text_file/cross_power_amp" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/hdf5_file/cross_power_amp" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/text_file/cross_power_phase" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/hdf5_file/cross_power_phase" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/fits_image/cross_power_amp" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/fits_image/cross_power_phase" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/fits_image/cross_power_real" v="true"/>
+                <depends k="beam_pattern/telescope_outputs/fits_image/cross_power_imag" v="true"/>
+            </logic>
+        </logic>
+        <s k="stokes_i" priority="1"><label>Use a Stokes I test source</label>
+            <type name="bool" default="true"/>
+            <desc>Use a Stokes I test source.</desc></s>
+        <s k="custom" priority="1"><label>Use a custom test source</label>
+            <type name="bool" default="false"/>
+            <desc>Use a custom test source.</desc></s>
+        <s k="custom_stokes_i"><label>Custom Stokes I value</label>
+            <depends k="beam_pattern/test_source/custom" v="true"/>
+            <type name="UnsignedDouble" default="1.0"/>
+            <desc>Stokes I value for the test source.</desc>
+        </s>
+        <s k="custom_stokes_q"><label>Custom Stokes Q value</label>
+            <depends k="beam_pattern/test_source/custom" v="true"/>
+            <type name="double" default="0.0"/>
+            <desc>Stokes Q value for the test source.</desc>
+        </s>
+        <s k="custom_stokes_u"><label>Custom Stokes U value</label>
+            <depends k="beam_pattern/test_source/custom" v="true"/>
+            <type name="double" default="0.0"/>
+            <desc>Stokes U value for the test source.</desc>
+        </s>
+        <s k="custom_stokes_v"><label>Custom Stokes V value</label>
+            <depends k="beam_pattern/test_source/custom" v="true"/>
+            <type name="double" default="0.0"/>
+            <desc>Stokes V value for the test source.</desc>
+        </s>
+    </s>
+</s>
+<!-- END [oskar_beam_pattern] -->
+
+    
+<!-- BEGIN [oskar_image iter:0,import:6] -->
+<s k="image"><label>Image settings</label>
+    <desc>These settings are used when running the OSKAR imager.</desc>
+    <s k="double_precision" priority="1"><label>Use double precision</label>
+        <type name="bool" default="true"/>
+        <desc>Determines whether double precision arithmetic is used.</desc></s>
+    <s k="use_gpus" priority="1"><label>Use GPUs</label>
+        <type name="bool" default="true"/>
+        <desc>Use GPU devices if available.</desc></s>
+    <s k="cuda_device_ids"><label>CUDA device IDs to use</label>
+        <type name="IntListExt" default="all">all</type>
+        <desc>A comma-separated string containing device (GPU) IDs to use on
+            a multi-GPU system, or 'all' to use all devices.</desc></s>
+    <s k="num_devices" priority="1"><label>Number of compute devices</label>
+        <type name="IntRangeExt" default="auto">0,MAX,auto</type>
+        <desc>Number of compute devices to use.
+        A compute device is either a local CPU core, or a GPU. Don't set
+        this to more than the number of CPU cores in your system.</desc></s>
+    <s k="specify_cellsize"><label>Specify cellsize</label>
+        <type name="bool" default="false"/>
+        <desc>If set, specify cellsize; otherwise, specify field of view.
+        </desc></s>
+    <s k="fov_deg"><label>Field of view [deg]</label>
+        <type name="UnsignedDouble" default="2.0"/>
+        <depends k="image/specify_cellsize" v="false"/>
+        <desc>Total field of view in degrees.</desc></s>
+    <s k="cellsize_arcsec"><label>Cellsize [arcsec]</label>
+        <type name="UnsignedDouble" default="1.0"/>
+        <depends k="image/specify_cellsize" v="true"/>
+        <desc>The cell (pixel) size in arcseconds.</desc></s>
+    <s k="size" priority="1"><label>Image dimension [pixels]</label>
+        <type name="IntPositive" default="256"/>
+        <desc>Image width in one dimension (e.g. a value of 256 would give a
+            256 by 256 image). This must be even.</desc></s>
+    <s k="image_type" priority="1"><label>Image type</label>
+        <type name="OptionList" default="I">
+            "Linear (XX,XY,YX,YY)",XX,XY,YX,YY,"Stokes (I,Q,U,V)",I,Q,U,V,PSF
+        </type>
+        <desc>The type of image to generate. Note that the Stokes parameter
+            images (if selected) are uncalibrated, and are formed simply using
+            the standard combinations of the linear polarisations:
+            <ul>
+            <li>I = 0.5 (XX + YY)</li>
+            <li>Q = 0.5 (XX - YY)</li>
+            <li>U = 0.5 (XY + YX)</li>
+            <li>V = -0.5i (XY - YX)</li>
+            </ul>
+            The point spread function of the observation can be
+            generated using the PSF option.</desc></s>
+    <s k="channel_snapshots" priority="1"><label>Channel snapshots</label>
+        <type name="bool" default="false"/>
+        <desc>If true, then produce an image cube containing snapshots for each
+            frequency channel. If false, then use frequency-synthesis to stack
+            the channels in the final image.</desc></s>
+    <s k="freq_min_hz"><label>Minimum frequency [Hz]</label>
+        <type name="UnsignedDouble" default="0.0"/>
+        <desc>The minimum visibility channel centre frequency to include in
+            the image or image cube, in Hz.</desc></s>
+    <s k="freq_max_hz"><label>Maximum frequency [Hz]</label>
+        <type name="DoubleRangeExt" default="max">0,MAX,min,max</type>
+        <desc>The maximum visibility channel centre frequency to include in
+            the image or image cube, in Hz.</desc></s>
+    <s k="time_min_utc"><label>Minimum time (UTC)</label>
+        <type name="DateTime" default="0.0"/>
+        <desc>The minimum visibility time centroid to include in the image.
+            This can be either a MJD value or a string with one of the
+            following formats:
+            <ul>
+            <li><b><code>d-M-yyyy h:m:s.z</code></b></li>
+            <li><b><code>yyyy/M/d/h:m:s.z</code></b></li>
+            <li><b><code>yyyy-M-d h:m:s.z</code></b></li>
+            <li><b><code>yyyy-M-dTh:m:s.z</code></b></li>
+            </ul>
+            where:
+            <ul>
+            <li><b>d</b> is the day number (1 to 31)</li>
+            <li><b>M</b> is the month (1 to 12)</li>
+            <li><b>yyyy</b> is the year (4 digits)</li>
+            <li><b>h</b> is the hour (0 to 23)</li>
+            <li><b>m</b> is minutes (0 to 59)</li>
+            <li><b>s</b> is seconds (0 to 59)</li>
+            <li><b>z</b> is milliseconds (0 to 999)</li>
+            </ul></desc></s>
+    <s k="time_max_utc"><label>Maximum time (UTC)</label>
+        <type name="DateTime" default="0.0"/>
+        <desc>The maximum visibility time centroid to include in the image.
+            This can be either a MJD value or a string with one of the
+            following formats:
+            <ul>
+            <li><b><code>d-M-yyyy h:m:s.z</code></b></li>
+            <li><b><code>yyyy/M/d/h:m:s.z</code></b></li>
+            <li><b><code>yyyy-M-d h:m:s.z</code></b></li>
+            <li><b><code>yyyy-M-dTh:m:s.z</code></b></li>
+            </ul>
+            where:
+            <ul>
+            <li><b>d</b> is the day number (1 to 31)</li>
+            <li><b>M</b> is the month (1 to 12)</li>
+            <li><b>yyyy</b> is the year (4 digits)</li>
+            <li><b>h</b> is the hour (0 to 23)</li>
+            <li><b>m</b> is minutes (0 to 59)</li>
+            <li><b>s</b> is seconds (0 to 59)</li>
+            <li><b>z</b> is milliseconds (0 to 999)</li>
+            </ul></desc></s>
+    <s k="uv_filter_min"><label>UV filter min [wavelengths]</label>
+        <type name="UnsignedDouble" default="0.0"/>
+        <desc>The minimum UV baseline length to image, in wavelengths.
+        </desc></s>
+    <s k="uv_filter_max"><label>UV filter max [wavelengths]</label>
+        <type name="DoubleRangeExt" default="max">0,MAX,min,max</type>
+        <desc>The maximum UV baseline length to image, in wavelengths.
+        </desc></s>
+    <s k="algorithm" priority="1"><label>Algorithm</label>
+        <type name="OptionList" default="FFT">
+            FFT, DFT 2D, DFT 3D, W-projection
+        </type>
+        <desc>The type of transform used to generate the image.</desc></s>
+    <s k="weighting" priority="1"><label>Weighting</label>
+        <type name="OptionList" default="Natural">Natural,Radial,Uniform</type>
+        <desc>The type of visibility weighting scheme to use.</desc></s>
+    <s k="weight_taper"><label>Weight tapering options</label>
+        <s k="u_wavelengths"><label>Weight taper scale in U [wavelengths]</label>
+            <type name="UnsignedDouble" default="0.0"/>
+            <desc>The scale of tapering in U to apply to the weights, in
+                wavelengths. If nonzero, weights will be multiplied by a factor
+                exp(log(0.3) * [(u / scale_u)^2 + (v / scale_v)^2]).
+            </desc></s>
+        <s k="v_wavelengths"><label>Weight taper scale in V [wavelengths]</label>
+            <type name="UnsignedDouble" default="0.0"/>
+            <desc>The scale of tapering in V to apply to the weights, in
+                wavelengths. If nonzero, weights will be multiplied by a factor
+                exp(log(0.3) * [(u / scale_u)^2 + (v / scale_v)^2]).
+            </desc></s>
+    </s>
+    <s k="fft"><label>FFT options</label>
+        <logic group="OR">
+            <depends k="image/algorithm" v="FFT"/>
+            <depends k="image/algorithm" v="W-projection"/>
+        </logic>
+        <s k="use_gpu"><label>Use GPU for FFT</label>
+            <type name="bool" default="false"/>
+            <depends k="image/use_gpus" v="true"/>
+            <desc>If true, use the GPU to perform the FFT.</desc></s>
+        <s k="grid_on_gpu"><label>Use GPU for gridding</label>
+            <type name="bool" default="false"/>
+            <depends k="image/use_gpus" v="true"/>
+            <desc>If true, use the GPU to grid the visibility data.</desc></s>
+        <s k="kernel_type"><label>Convolution kernel type</label>
+            <type name="OptionList" default="Spheroidal">
+                Spheroidal,Pillbox
+            </type>
+            <depends k="image/algorithm" v="FFT"/>
+            <desc>The type of gridding kernel to use.</desc></s>
+        <s k="support"><label>Support size</label>
+            <type name="int" default="3"/>
+            <desc>The support size used for the gridding kernel.</desc>
+            <depends k="image/algorithm" v="FFT"/></s>
+        <s k="oversample"><label>Oversample factor</label>
+            <type name="int" default="100"/>
+            <depends k="image/algorithm" v="FFT"/>
+            <desc>The oversample factor used for the gridding kernel.</desc></s>
+    </s>
+    <s k="wproj"><label>W-projection options</label>
+        <depends k="image/algorithm" v="W-projection"/>
+        <s k="generate_w_kernels_on_gpu">
+            <label>Use GPU to generate W-kernels</label>
+            <type name="bool" default="true"/>
+            <depends k="image/use_gpus" v="true"/>
+            <desc>If true, use the GPU to generate the W-kernels.</desc></s>
+        <s k="num_w_planes"><label>Number of W-planes</label>
+            <type name="int" default="0"/>
+            <desc>The number of W-planes to use.
+            Values less than 1 mean "auto".</desc></s>
+    </s>
+    <s k="direction"><label>Image centre direction</label>
+        <type name="OptionList" default="Obs">
+            Observation direction,"RA, Dec."
+        </type>
+        <desc>Specifies the direction of the image phase centre.
+            <ul>
+            <li>If <b>Observation direction</b> is selected, the image is
+                centred on the pointing direction of the primary beam.</li>
+            <li>If <b>RA, Dec.</b> is selected, the image is centred on the
+                values of RA and Dec. found below.</li>
+            </ul></desc>
+        <s k="ra_deg"><label>Image centre RA (degrees)</label>
+            <type name="double" default="0"/>
+            <depends k="image/direction" v="RA, Dec"/>
+            <desc>The Right Ascension of the image phase centre. This value is
+                used if the image centre direction is set to 'RA, Dec.'.
+            </desc></s>
+        <s k="dec_deg"><label>Image centre Dec. (degrees)</label>
+            <type name="double" default="0"/>
+            <depends k="image/direction" v="RA, Dec"/>
+            <desc>The Declination of the image phase centre. This value is used
+                if the image centre direction is set to 'RA, Dec.'.</desc></s>
+    </s>
+    <s k="input_vis_data" priority="1">
+        <label>Input visibility data file(s)</label>
+        <type name="InputFileList"/>
+        <desc>Path to the input OSKAR visibility data file(s) or
+            Measurement Set(s).</desc></s>
+    <s k="scale_norm_with_num_input_files" priority="1">
+        <label>Scale normalisation with number of input files</label>
+        <type name="bool" default="false"/>
+        <desc>Sets the option to scale image normalisation with number of
+            input files.
+            <ul>
+            <li>Set this to <b>true</b> if the different files represent
+            multiple sky model components observed with the same
+            telescope configuration and observation parameters.</li>
+            <li>Set this to <b>false</b> if the different files represent
+            multiple observations of the same sky observed with different
+            telescope configurations or observation parameters.</li>
+            </ul></desc></s>
+    <s k="ms_column"><label>Measurement Set column</label>
+        <type name="OptionList" default="DATA">
+            DATA,MODEL_DATA,CORRECTED_DATA
+        </type>
+        <desc>The name of the column in the Measurement Set to use,
+            if applicable.</desc></s>
+    <s k="root_path" priority="1"><label>Output image root path</label>
+        <type name="OutputFile"/>
+        <desc>The root filename used to save the output image. The full
+            filename will be constructed as
+            <code><b>&amp;lt;root&amp;gt;_&amp;lt;image_type&amp;gt;.fits
+            </b></code><br/><br/>
+            If left blank when running the application, the output file name
+            will be based on the name of the first input file.</desc></s>
+</s>
+<!-- END [oskar_image] -->
+
+</root>
