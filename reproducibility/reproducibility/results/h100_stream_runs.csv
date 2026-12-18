@@ -1,0 +1,14 @@
+version,time_steps,channels,channel_streams,station_lanes,repetition,execution_time_s
+original,8,8,0,0,1,25.3723
+optimised,8,8,2,4,1,19.0504
+optimised,8,8,4,4,1,20.0595
+optimised,8,8,8,4,1,19.154
+original,16,16,0,0,1,84.1606
+optimised,16,16,2,4,1,57.482
+optimised,16,16,4,4,1,57.3318
+optimised,16,16,8,4,1,58.5012
+original,32,32,0,0,1,323.267
+optimised,32,32,2,4,1,217.304
+optimised,32,32,4,4,1,211.578
+optimised,32,32,8,4,1,211.07
+original,64,64,0,0,1,1251.14

@@ -1,0 +1,5 @@
+numpy
+matplotlib
+nvidia-ml-py
+# Optional for Measurement Set validation: python-casacore
+# Optional for roofline: ncu_report supplied by NVIDIA Nsight Compute

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.out
+*.err
+*.log
+*.sif
+*.ncu-rep
+*.nsys-rep
+*.sqlite
+*.ms/
+*.zarr/
+runs/

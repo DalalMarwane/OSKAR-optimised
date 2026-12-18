@@ -41,14 +41,25 @@ Additional HPC-specific build configurations and execution instructions will be 
 
 ## Reproducibility
 
-The reproducibility material covers:
+Benchmark scripts, simulation drivers, Slurm submission scripts,
+GPU profiling tools, numerical validation routines, and available
+experimental results are provided in the
+[reproducibility directory](./reproducibility).
 
-- Original versus optimised execution performance.
-- CUDA stream scalability.
-- Sky model chunking and GPU memory consumption.
+The experiments cover NVIDIA H100 and GB200 architectures, including:
+
+- CUDA multi-stream scalability.
+- Sky-model chunk-size optimisation.
+- GPU kernel profiling and roofline analysis.
 - Energy consumption and energy-delay product (EDP).
-- Visibility I/O performance.
-- Numerical consistency against the original implementation.
+- Visibility I/O performance and numerical validation.
+- GPU-aware MPI communication.
+
+For software requirements, experimental configurations, and
+step-by-step execution instructions, see the
+[Reproducibility Guide](./reproducibility/README.md).
+
+The reproducibility artifact is under active development.
 
 ## Original OSKAR project
 
