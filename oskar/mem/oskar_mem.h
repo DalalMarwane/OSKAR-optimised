@@ -38,7 +38,8 @@ enum OSKAR_MEM_LOCATION
     OSKAR_CPU = 0,
     OSKAR_GPU = 1,
     /* Bit-field, for future expansion. */
-    OSKAR_CL = 2
+    OSKAR_CL = 2,
+    OSKAR_CPU_PINNED = 4
 };
 
 #ifdef __cplusplus

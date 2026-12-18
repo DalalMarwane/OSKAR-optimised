@@ -5,7 +5,7 @@
 
 #include "apps/oskar_settings_log.h"
 #include "apps/oskar_settings_to_interferometer.h"
-
+#include <stdio.h>
 #include <cstdlib>
 #include <cstring>
 
@@ -94,6 +94,14 @@ oskar_Interferometer* oskar_settings_to_interferometer(oskar::SettingsTree* s,
             s->to_string("oskar_vis_filename", status));
     oskar_interferometer_set_output_measurement_set(h,
             s->to_string("ms_filename", status));
+
+    const char* zarr_filename = s->to_string("zarr_filename", status);
+    //fprintf(stderr, "[ZARR DEBUG] settings zarr_filename = %s\n",
+    //    zarr_filename ? zarr_filename : "(null)");
+
+    oskar_interferometer_set_output_zarr_file(h, zarr_filename);
+
+
     oskar_interferometer_set_force_polarised_ms(h,
             s->to_int("force_polarised_ms", status));
     oskar_interferometer_set_ms_dish_diameter(h,

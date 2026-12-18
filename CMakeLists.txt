@@ -5,12 +5,7 @@
 # === Set the project name and specify the required CMake version.
 cmake_minimum_required(VERSION 3.18 FATAL_ERROR)
 if (APPLE)
-    # OSKAR macOS builds target Apple Silicon (arm64) only.
-    # macOS 15.0 is the minimum: it matches the Homebrew bottles the
-    # packaged dependencies are built from, so the floor is honest rather than
-    # nominal.
-    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS build architecture")
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING "Minimum macOS version")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
 endif()
 
 # Set policies to avoid CMake warnings.
@@ -26,10 +21,10 @@ endif()
 project(OSKAR CXX C)
 
 # === Project version.
-set(OSKAR_VERSION_ID "0x020D01")
+set(OSKAR_VERSION_ID "0x020C03")
 set(OSKAR_VERSION_MAJOR 2)
-set(OSKAR_VERSION_MINOR 13)
-set(OSKAR_VERSION_PATCH 1)
+set(OSKAR_VERSION_MINOR 12)
+set(OSKAR_VERSION_PATCH 3)
 set(OSKAR_VERSION_SUFFIX "dev")
 
 # === Add local CMake module path.
@@ -85,10 +80,7 @@ endif()
 if (FIND_CUDA OR NOT DEFINED FIND_CUDA)
     find_package(CUDAToolkit 7.0)
 endif()
-# OpenCL is opt-in (-DFIND_OPENCL=ON) on all platforms except Apple, where it
-# is the only GPU compute path (no CUDA on Apple Silicon) and so defaults ON.
-# This avoids silently pulling OpenCL into CUDA builds on Linux/Windows.
-if (FIND_OPENCL OR (APPLE AND NOT DEFINED FIND_OPENCL))
+if (FIND_OPENCL)
     if (NOT APPLE)
         set(OpenCL_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/extern)
     endif()
@@ -104,6 +96,20 @@ endif()
 find_package(OpenMP QUIET)
 find_package(HDF5 QUIET)
 find_package(Threads REQUIRED)
+
+option(OSKAR_ENABLE_MPI_TRANSFER
+    "Enable MPI visibility transfer between nodes" OFF)
+
+if (OSKAR_ENABLE_MPI_TRANSFER)
+    find_package(MPI REQUIRED COMPONENTS C)
+endif()
+
+option(OSKAR_ENABLE_MPI_TRANSFER
+    "Enable MPI visibility transfer between nodes" OFF)
+
+if (OSKAR_ENABLE_MPI_TRANSFER)
+    find_package(MPI REQUIRED COMPONENTS C)
+endif()
 find_package(HARP QUIET)
 if (FIND_SKA_SDP_FUNC OR NOT DEFINED FIND_SKA_SDP_FUNC)
     find_package(ska-sdp-func QUIET)

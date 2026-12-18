@@ -1,9 +1,7 @@
 /*
- * Copyright (c) 2012-2026, The OSKAR Developers.
+ * Copyright (c) 2012-2025, The OSKAR Developers.
  * See the LICENSE file at the top-level directory of this distribution.
  */
-
-#include <string.h>
 
 #include "math/oskar_angular_distance.h"
 #include "math/oskar_cmath.h"
@@ -46,7 +44,6 @@ void oskar_sky_filter_by_radius(
     {
         int c = 0, in = 0, out = 0;
         void* table = oskar_mem_void(sky->table);
-        int* valid = oskar_mem_int(sky->num_valid_columns, status);
         const void* ra_  = oskar_mem_void_const(
                 oskar_sky_column_const(sky, OSKAR_SKY_RA_RAD, 0)
         );
@@ -71,11 +68,6 @@ void oskar_sky_filter_by_radius(
                     const size_t off = c * capacity;
                     ((float*) table)[off + out] = ((float*) table)[off + in];
                 }
-                memcpy(
-                        OSKAR_SKY_NUM_FIXED_COLUMN_TYPES * out + valid,
-                        OSKAR_SKY_NUM_FIXED_COLUMN_TYPES * in + valid,
-                        OSKAR_SKY_NUM_FIXED_COLUMN_TYPES * sizeof(int)
-                );
                 out++;
             }
         }
@@ -97,11 +89,6 @@ void oskar_sky_filter_by_radius(
                     const size_t off = c * capacity;
                     ((double*) table)[off + out] = ((double*) table)[off + in];
                 }
-                memcpy(
-                        OSKAR_SKY_NUM_FIXED_COLUMN_TYPES * out + valid,
-                        OSKAR_SKY_NUM_FIXED_COLUMN_TYPES * in + valid,
-                        OSKAR_SKY_NUM_FIXED_COLUMN_TYPES * sizeof(int)
-                );
                 out++;
             }
         }

@@ -76,6 +76,8 @@ void oskar_convert_relative_directions_to_enu_directions(int at_origin,
     }
     else
     {
+	//fprintf(stderr, "STATUS before oskar_convert_to_enu kernel : %d \n", *status);
+
         size_t local_size[] = {256, 1, 1}, global_size[] = {1, 1, 1};
         const int is_dbl = (type == OSKAR_DOUBLE);
         const char* k = 0;

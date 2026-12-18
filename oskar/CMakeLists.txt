@@ -54,6 +54,20 @@ endif()
 # Build the main library.
 add_library(${libname} ${${libname}_SRC})
 
+if (OSKAR_ENABLE_MPI_TRANSFER)
+    target_compile_definitions(${libname}
+        PRIVATE OSKAR_ENABLE_MPI_TRANSFER)
+    target_link_libraries(${libname}
+        PRIVATE MPI::MPI_C)
+endif()
+
+if (OSKAR_ENABLE_MPI_TRANSFER)
+    target_compile_definitions(${libname}
+        PRIVATE OSKAR_ENABLE_MPI_TRANSFER)
+    target_link_libraries(${libname}
+        PRIVATE MPI::MPI_C)
+endif()
+
 # Link libraries.
 target_link_libraries(${libname} PRIVATE cfitsio Threads::Threads)
 target_link_libraries(${libname} PUBLIC oskar_binary)
@@ -65,6 +79,21 @@ endif()
 # Link with oskar_ms if we have casacore.
 if (CASACORE_FOUND)
     target_link_libraries(${libname} PUBLIC oskar_ms)
+endif()
+if (HARP_FOUND)
+    target_link_libraries(${libname} PRIVATE ${HARP_LIBRARY})
+endif()
+if (ska-sdp-func_FOUND)
+    target_link_libraries(${libname} PRIVATE ska-sdp-func::ska_sdp_func)
+endif()
+
+if (TARGET xtensor-zarr)
+    target_link_libraries(${libname} PRIVATE xtensor-zarr)
+
+    target_include_directories(${libname} PRIVATE
+        ${CMAKE_SOURCE_DIR}/extern/zarr/nlohmann_json/include
+        ${CMAKE_SOURCE_DIR}/extern/zarr/xtensor/include
+)
 endif()
 
 # Link with other optional dependencies if they're available.

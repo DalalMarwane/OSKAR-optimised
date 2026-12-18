@@ -22,7 +22,12 @@ double oskar_mem_get_element(const oskar_Mem* mem, size_t index, int* status)
 {
     if (*status) return 0.0;
     const int location = mem->location;
-    if (location == OSKAR_CPU)
+
+    //printf("DEBUG: mem->location = %d\n", location);
+    //printf("DEBUG: OSKAR_CPU = %d\n", OSKAR_CPU);
+    //printf("DEBUG: OSKAR_CPU_PINNED = %d\n", OSKAR_CPU_PINNED);
+
+    if (location == OSKAR_CPU || location == OSKAR_CPU_PINNED)
     {
         switch (mem->type)
         {

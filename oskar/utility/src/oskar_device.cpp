@@ -28,6 +28,8 @@
 #include "utility/oskar_lock_file.h"
 #include "utility/oskar_thread.h"
 
+#include "utility/oskar_cuda_stream.h"
+
 #ifdef OSKAR_OS_WIN
 #define THREAD_LOCAL __declspec(thread)
 #else
@@ -256,8 +258,22 @@ void oskar_device_launch_kernel(const char* name, int location,
         mutex_.unlock();
         if (iter != cuda_kernels_.end())
         {
-            *status = (int) cudaLaunchKernel(iter->second,
-                    num_blocks, num_threads, arg_, shared_mem, 0);
+
+            cudaStream_t stream = (cudaStream_t) oskar_cuda_stream_get_current();
+            cudaError_t err = cudaLaunchKernel(iter->second, num_blocks, num_threads, arg_, shared_mem, stream);
+	    if (name && std::strstr(name, "xcorr"))
+		{
+	      std::fprintf(stderr,
+              "[CUDA LAUNCH] kernel=%s stream=%p "
+              "grid=(%u,%u,%u) block=(%u,%u,%u)\n",
+              name,
+              (void*) stream,
+              num_blocks.x, num_blocks.y, num_blocks.z,
+              num_threads.x, num_threads.y, num_threads.z);
+	      std::fflush(stderr);
+		}            
+	    *status = (int) err;
+            
             if (*status != 0)
             {
                 oskar_log_error(0,

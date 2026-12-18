@@ -1,6 +1,29 @@
 /*
- * Copyright (c) 2015-2026, The OSKAR Developers.
- * See the LICENSE file at the top-level directory of this distribution.
+ * Copyright (c) 2015-2020, The University of Oxford
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ * 3. Neither the name of the University of Oxford nor the names of its
+ *    contributors may be used to endorse or promote products derived from this
+ *    software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "gui/oskar_DoubleSpinBox.h"
@@ -20,8 +43,6 @@
 #include <QModelIndex>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QRegularExpression>
-#include <QRegularExpressionValidator>
 #include <QSpinBox>
 
 #include <cstdio>
@@ -179,9 +200,8 @@ QWidget* SettingsDelegate::createEditor(QWidget* parent,
         {
             // Floating-point arrays.
             QLineEdit* line = new QLineEdit(parent);
-            QRegularExpression regex(
-                    "^[+-]?\\d+(?:\\.\\d+)?(,[+-]?\\d+(?:\\.\\d+)?)*$");
-            QValidator* validator = new QRegularExpressionValidator(regex, line);
+            QRegExp regex("^[+-]?\\d+(?:\\.\\d+)?(,[+-]?\\d+(?:\\.\\d+)?)*$");
+            QValidator* validator = new QRegExpValidator(regex, line);
             line->setFrame(false);
             line->setValidator(validator);
             editor = line;
@@ -292,12 +312,7 @@ bool SettingsDelegate::editorEvent(QEvent* event,
             menu.addAction(strCopyKey);
 
             // Display the context menu.
-#if QT_VERSION >= 0x060000
-            QAction* action = menu.exec(
-                    mouseEvent->globalPosition().toPoint());
-#else
             QAction* action = menu.exec(mouseEvent->globalPos());
-#endif
 
             // Check which action was selected.
             if (action && action->text() == strResetValue)
@@ -319,12 +334,7 @@ bool SettingsDelegate::editorEvent(QEvent* event,
             QMenu menu;
             QString strResetGroup = "Reset Group";
             menu.addAction(strResetGroup);
-#if QT_VERSION >= 0x060000
-            QAction* action = menu.exec(
-                    mouseEvent->globalPosition().toPoint());
-#else
             QAction* action = menu.exec(mouseEvent->globalPos());
-#endif
             if (action && action->text() == strResetGroup)
                 mod->setData(index, QVariant(), SettingsModel::ResetGroupRole);
             event->accept();
@@ -333,15 +343,6 @@ bool SettingsDelegate::editorEvent(QEvent* event,
     }
 
     return QStyledItemDelegate::editorEvent(event, mod, option, index);
-}
-
-void SettingsDelegate::paint(QPainter* painter,
-        const QStyleOptionViewItem& option, const QModelIndex &index) const
-{
-    // Disable any mouse-over hover effects.
-    QStyleOptionViewItem opt(option);
-    opt.state &= ~QStyle::State_MouseOver;
-    QStyledItemDelegate::paint(painter, opt, index);
 }
 
 void SettingsDelegate::setEditorData(QWidget* editor,
@@ -501,8 +502,7 @@ void SettingsDelegate::setModelData(QWidget* editor,
             QString rdate6 = "(\\d+\\.?\\d*[e|E]-?\\d{1,2})";
             QString rdatetime = rdate1+"|"+rdate2+"|"+rdate3+"|"+rdate4+
                             "|"+rdate5+"|"+rdate6;
-            QRegularExpressionValidator validator(
-                    QRegularExpression(rdatetime), 0);
+            QRegExpValidator validator(QRegExp(rdatetime), 0);
             int pos = 0;
             QString v = value.toString();
             if (validator.validate(v, pos) != QValidator::Acceptable &&
@@ -523,8 +523,7 @@ void SettingsDelegate::setModelData(QWidget* editor,
             QString rtime  = h+":"+m+":"+s+z;        // h:m:s.zzz
             QString sec    = "(\\d+\\.?\\d*)";
             QString exp_sec = "(\\d+\\.?\\d*[e|E]-?\\d{1,2})";
-            QRegularExpressionValidator validator(
-                    QRegularExpression(rtime+"|"+sec+"|"+exp_sec), 0);
+            QRegExpValidator validator(QRegExp(rtime+"|"+sec+"|"+exp_sec), 0);
             int pos = 0;
             QString v = value.toString();
             if (validator.validate(v, pos) != QValidator::Acceptable &&

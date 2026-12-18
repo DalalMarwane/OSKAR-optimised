@@ -1,3 +1,7 @@
+#ifdef OSKAR_HAVE_CUDA
+#include <cuda_runtime_api.h>
+#endif
+
 /*
  * Copyright (c) 2012-2025, The OSKAR Developers.
  * See the LICENSE file at the top-level directory of this distribution.
@@ -5,9 +9,15 @@
 
 #include "telescope/station/oskar_station_work.h"
 #include "telescope/station/private_station_work.h"
+
+#include "utility/oskar_cuda_stream.h"
+
+
+
 #include "telescope/station/oskar_evaluate_tec_screen.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef __cplusplus
@@ -27,6 +37,28 @@ oskar_StationWork* oskar_station_work_create(int type,
     {
         *status = OSKAR_ERR_BAD_DATA_TYPE;
     }
+
+    /* Allocate persistent pinned normalisation storage. */
+#ifdef OSKAR_HAVE_CUDA
+    const char* pinned_mode =
+            getenv("OSKAR_PINNED_NORMALISATION");
+
+    if (!*status &&
+            location == OSKAR_GPU &&
+            pinned_mode &&
+            strcmp(pinned_mode, "1") == 0)
+    {
+        const size_t bytes =
+                OSKAR_NORM_PINNED_SLOTS * 3 *
+                oskar_mem_element_size(type);
+
+        *status = (int)cudaMallocHost(
+                &work->norm_pinned_buffer, bytes);
+
+        work->norm_pinned_next = 0;
+        work->norm_pinned_stream = 0;
+    }
+#endif
 
     /* Initialise members. */
     const int complex_type = type | OSKAR_COMPLEX;
@@ -71,6 +103,76 @@ void oskar_station_work_free(oskar_StationWork* work, int* status)
 {
     int i = 0;
     if (!work) return;
+
+#ifdef OSKAR_HAVE_CUDA
+    if (work->norm_pinned_buffer)
+    {
+        cudaError_t err = cudaSuccess;
+
+        /* Ensure all outstanding HtoD copies are complete. */
+        if (work->norm_pinned_stream)
+        {
+            err = cudaStreamSynchronize(
+                    (cudaStream_t)work->norm_pinned_stream);
+        }
+
+        if (err == cudaSuccess)
+        {
+            err = cudaFreeHost(work->norm_pinned_buffer);
+        }
+
+        if (err != cudaSuccess && !*status)
+            *status = (int)err;
+
+        work->norm_pinned_buffer = 0;
+    }
+#endif
+
+
+
+    for (int lane = 0; lane < OSKAR_MAX_STATION_LANES - 1; ++lane)
+    {
+        int cleanup_status = 0;
+
+        if (work->station_extra_stream[lane])
+        {
+            oskar_cuda_stream_synchronize(
+                    work->station_extra_stream[lane],
+                    &cleanup_status);
+
+            if (!*status && cleanup_status)
+                *status = cleanup_status;
+        }
+
+#ifdef OSKAR_HAVE_CUDA
+        if (work->station_done_event[lane])
+        {
+            cudaEventDestroy(
+                    (cudaEvent_t)work->station_done_event[lane]);
+        }
+#endif
+
+        /* Free pinned memory and private scratch storage
+         * before destroying the associated CUDA stream. */
+        if (work->station_extra_work[lane])
+        {
+            oskar_station_work_free(
+                    work->station_extra_work[lane], status);
+        }
+
+        oskar_cuda_stream_destroy(
+                work->station_extra_stream[lane]);
+    }
+
+#ifdef OSKAR_HAVE_CUDA
+    if (work->station_ready_event)
+    {
+        cudaEventDestroy(
+                (cudaEvent_t)work->station_ready_event);
+    }
+#endif
+
+
     oskar_mem_free(work->weights, status);
     oskar_mem_free(work->weights_scratch, status);
     oskar_mem_free(work->horizon_mask, status);

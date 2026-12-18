@@ -53,5 +53,6 @@ enum OSKAR_VIS_BLOCK_TAGS
 #include <vis/oskar_vis_block_station_to_baseline_coords.h>
 #include <vis/oskar_vis_block_write.h>
 #include <vis/oskar_vis_block_write_ms.h>
+#include <vis/oskar_vis_zarr.h>
 
 #endif /* include guard */

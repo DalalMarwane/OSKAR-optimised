@@ -1,3 +1,4 @@
+#include "utility/oskar_cuda_stream.h"
 /*
  * Copyright (c) 2011-2025, The OSKAR Developers.
  * See the LICENSE file at the top-level directory of this distribution.
@@ -439,7 +440,7 @@ void oskar_xcorr_scalar_SM_cudak(
 
 #define XCORR_KERNEL(NAME, BS, TS, GAUSSIAN, FP, FP2)\
         NAME<BS, TS, GAUSSIAN, FP, FP2>\
-        OSKAR_CUDAK_CONF(num_blocks, num_threads, shared_mem)\
+        OSKAR_CUDAK_CONF(num_blocks, num_threads, shared_mem, (cudaStream_t) oskar_cuda_stream_get_current())\
         (use_casa_phase_convention, num_sources, num_stations, offset_out,\
                 d_I, 0, 0, 0, d_l, d_m, d_n, d_a, d_b, d_c,\
                 d_station_u, d_station_v, d_station_w,\

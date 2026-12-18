@@ -46,6 +46,16 @@ void oskar_mem_copy_contents(
         int* status
 );
 
+OSKAR_EXPORT
+void oskar_mem_copy_contents_async(
+        oskar_Mem* dst,
+        const oskar_Mem* src,
+        size_t offset_dst,
+        size_t offset_src,
+        size_t num_elements,
+        int* status
+);
+
 #ifdef __cplusplus
 }
 #endif

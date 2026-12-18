@@ -24,31 +24,41 @@ void oskar_convert_any_to_enu_directions(
         int* status)
 {
     if (*status) return;
+    //fprintf(stderr, "STATUS at begining of oskar_convert_any_to_enu_directions : %d \n", *status);
+
     switch (coord_type)
     {
     case OSKAR_COORDS_REL_DIR:
-        oskar_convert_relative_directions_to_enu_directions(
+        //fprintf(stderr, "STATUS before oskar_convert_relative_directions_to_enu_directions : %d \n", *status);        
+	oskar_convert_relative_directions_to_enu_directions(
                 0, 0, 0, num_points,
                 coords[0], coords[1], coords[2],
                 (lst_rad - ref_lon_rad), ref_lat_rad, lat_rad, 0,
                 enu[0], enu[1], enu[2], status);
-        break;
+        //fprintf(stderr, "STATUS after oskar_convert_relative_directions_to_enu_directions : %d \n", *status);
+	break;
     case OSKAR_COORDS_ENU_DIR:
+	//fprintf(stderr, "STATUS before memcpy in oskar_convert_relative_directions_to_enu_directions : %d \n", *status);
         oskar_mem_copy_contents(enu[0], coords[0], 0, 0,
                 (size_t)num_points, status);
         oskar_mem_copy_contents(enu[1], coords[1], 0, 0,
                 (size_t)num_points, status);
         oskar_mem_copy_contents(enu[2], coords[2], 0, 0,
                 (size_t)num_points, status);
+	//fprintf(stderr, "STATUS after  memcpy in oskar_convert_relative_directions_to_enu_directions : %d \n", *status);
         break;
     case OSKAR_COORDS_RADEC:
+	//fprintf(stderr, "STATUS before oskar_convert_apparent_ra_dec_to_enu_directions : %d \n", *status);
         oskar_convert_apparent_ra_dec_to_enu_directions(num_points,
                 coords[0], coords[1], lst_rad, lat_rad, 0,
                 enu[0], enu[1], enu[2], status);
+	//fprintf(stderr, "STATUS after  oskar_convert_apparent_ra_dec_to_enu_directions : %d \n", *status);
         break;
     case OSKAR_COORDS_AZEL:
+	//fprintf(stderr, "STATUS before oskar_convert_az_el_to_enu_directions : %d \n", *status);
         oskar_convert_az_el_to_enu_directions(num_points,
                 coords[0], coords[1], enu[0], enu[1], enu[2], status);
+	//fprintf(stderr, "STATUS after  oskar_convert_az_el_to_enu_directions : %d \n", *status);
         break;
     default:
         *status = OSKAR_ERR_FUNCTION_NOT_AVAILABLE;

@@ -1,8 +1,13 @@
+#ifdef OSKAR_HAVE_CUDA
+#include <cuda_runtime_api.h>
+#endif
+
 /*
  * Copyright (c) 2013-2025, The OSKAR Developers.
  * See the LICENSE file at the top-level directory of this distribution.
  */
 
+#include "utility/oskar_cuda_stream.h"
 #include "log/oskar_log.h"
 #include "math/oskar_gaussian_circular.h"
 #include "math/oskar_gaussian_ellipse.h"
@@ -17,6 +22,7 @@
 #include "convert/oskar_convert_mjd_to_gast_fast.h"
 
 #include <math.h>
+#include <string.h>
 
 #define M_4_LN_2 2.7725887222397812376689284858327
 
@@ -54,7 +60,10 @@ void oskar_station_beam(
         int* status)
 {
     int i = 0;
+    //fprintf(stderr, "STATUS before oskar_mem_out : %d \n", *status);
     oskar_Mem *out = 0, *enu[3], *lmn[3];
+    //fprintf(stderr, "STATUS after  oskar_mem_out : %d \n", *status);
+
     const size_t num_points_orig = (size_t)num_points;
     if (*status) return;
 
@@ -74,14 +83,25 @@ void oskar_station_beam(
             work->temp_dir_in[1],
             work->temp_dir_in[2]
     };
+        
+    //fprintf(stderr, "STATUS before oskar_convert_any_to_enu_directions : %d \n", *status);
     oskar_convert_any_to_enu_directions(
             oskar_station_beam_coord_type(station), 1, temp_dir,
             0., 0., lst_rad, lat_rad, work->temp_dir_out, status);
+
+    //fprintf(stderr, "STATUS after  oskar_convert_any_to_enu_directions : %d \n", *status);
+
+    //fprintf(stderr, "STATUS before oskar_mem_get_element allocation : %d \n", *status);    
     const double bx = oskar_mem_get_element(work->temp_dir_out[0], 0, status);
+    //fprintf(stderr, "STATUS after  oskar_mem_get_element bx : %d \n", *status);
     const double by = oskar_mem_get_element(work->temp_dir_out[1], 0, status);
+    //fprintf(stderr, "STATUS after  oskar_mem_get_element by : %d \n", *status);
     const double bz = oskar_mem_get_element(work->temp_dir_out[2], 0, status);
+    //fprintf(stderr, "STATUS after  oskar_mem_get_element bz : %d \n", *status);
     const double beam_az_rad = atan2(bx, by);
     const double beam_el_rad = atan2(bz, sqrt(bx*bx + by*by));
+    
+    //fprintf(stderr, "STATUS after  oskar_mem_get_element allocation : %d \n", *status);
 
     /* Log warning and return zeros if beam direction is below the horizon. */
     if (beam_el_rad < 0.)
@@ -124,18 +144,90 @@ void oskar_station_beam(
                 0., 0., lst_rad, lat_rad, work->temp_dir_out, status);
 
         /* Copy normalisation source to ENU source coordinates. */
-        for (i = 0; i < 3; ++i)
+        //fprintf(stderr, "STATUS before async_DtoD_copy : %d \n", *status);
+	
+#ifdef OSKAR_HAVE_CUDA
+        cudaStream_t stream =
+                (cudaStream_t)oskar_cuda_stream_get_current();
+
+        if (work->norm_pinned_buffer &&
+                stream &&
+                oskar_mem_location(enu[0]) == OSKAR_GPU)
         {
-            oskar_mem_copy_contents(enu[i],
-                    work->temp_dir_out[i], num_points, 0, 1, status);
+            if (*status) return;
+
+            const size_t bytes =
+                    oskar_mem_element_size(
+                        oskar_mem_type(work->temp_dir_out[0]));
+
+            /* Protect storage before reusing previously used slots. */
+            if (work->norm_pinned_stream &&
+                    (work->norm_pinned_stream != (void*)stream ||
+                     work->norm_pinned_next >= OSKAR_NORM_PINNED_SLOTS))
+            {
+                *status = (int)cudaStreamSynchronize(
+                        (cudaStream_t)work->norm_pinned_stream);
+
+                if (*status) return;
+
+                work->norm_pinned_next = 0;
+            }
+
+            work->norm_pinned_stream = (void*)stream;
+
+            /* Each station receives its own persistent pinned slot. */
+            char* slot =
+                    (char*)work->norm_pinned_buffer +
+                    work->norm_pinned_next * 3 * bytes;
+
+            work->norm_pinned_next++;
+
+            /* Copy calculated coordinates to pinned CPU memory. */
+            for (i = 0; i < 3; ++i)
+            {
+                memcpy(slot + i * bytes,
+                        oskar_mem_void_const(work->temp_dir_out[i]),
+                        bytes);
+            }
+
+            /* Preserve the three separate asynchronous HtoD copies. */
+            for (i = 0; i < 3; ++i)
+            {
+                char* dst =
+                        (char*)oskar_mem_void(enu[i]) +
+                        (size_t)num_points * bytes;
+
+                *status = (int)cudaMemcpyAsync(
+                        dst,
+                        slot + i * bytes,
+                        bytes,
+                        cudaMemcpyHostToDevice,
+                        stream);
+
+                if (*status) return;
+            }
+        }
+        else
+#endif
+        {
+            /* Original implementation: pageable memory fallback. */
+            for (i = 0; i < 3; ++i)
+            {
+                oskar_mem_copy_contents_async(
+                        enu[i], work->temp_dir_out[i],
+                        num_points, 0, 1, status);
+            }
         }
 
+        //fprintf(stderr, "STATUS after async_DtoD_copy : %d \n", *status);
         /* Increment number of points to evaluate. */
         num_points++;
     }
 
     /* Set output beam array to work buffer. */
+    //fprintf(stderr, "STATUS after oskar_station_work_beam_out : %d \n", *status);
     out = oskar_station_work_beam_out(work, beam, num_points_orig, status);
+    //fprintf(stderr, "STATUS after oskar_station_work_beam_out : %d \n", *status);
 
     /* Evaluate station beam based on station type. */
     if (station_type == OSKAR_STATION_TYPE_ISOTROPIC)
@@ -144,9 +236,11 @@ void oskar_station_beam(
     }
     else if (station_type == OSKAR_STATION_TYPE_AA)
     {
+        //fprintf(stderr, "STATUS after oskar_evaluate_station_beam_aperture_array : %d \n", *status);
         oskar_evaluate_station_beam_aperture_array(station, work,
                 num_points, enu[0], enu[1], enu[2],
                 time_index, gast_rad, frequency_hz, out, status);
+        //fprintf(stderr, "STATUS after oskar_evaluate_station_beam_aperture_array : %d \n", *status);
     }
     else
     {
@@ -247,7 +341,9 @@ void oskar_station_beam(
     }
 
     /* Copy output beam data. */
-    oskar_mem_copy_contents(beam, out, offset_out, 0, num_points_orig, status);
+    //fprintf(stderr, "STATUS before oskar_mem_copy_contents : %d \n", *status);
+    oskar_mem_copy_contents_async(beam, out, offset_out, 0, num_points_orig, status);
+    //fprintf(stderr, "STATUS after  oskar_mem_copy_contents : %d \n", *status);
 }
 
 void oskar_station_beam_gaussian(

@@ -2,9 +2,9 @@
  * Copyright (c) 2011-2025, The OSKAR Developers.
  * See the LICENSE file at the top-level directory of this distribution.
  */
-
+#include <stdio.h>
 #include <stdlib.h>
-
+#include <time.h>
 #include "interferometer/private_interferometer.h"
 #include "interferometer/oskar_interferometer.h"
 
@@ -28,7 +28,8 @@ static void* run_blocks(void* arg)
 {
     oskar_Interferometer* h = 0;
     int b = 0, *status = 0;
-
+    struct timespec t_start, t_end;
+    double elapsed;
     /* Get thread function arguments. */
     h = ((oskar_ThreadArgs*)arg)->h;
     const int num_threads = ((oskar_ThreadArgs*)arg)->num_threads;
@@ -60,14 +61,32 @@ static void* run_blocks(void* arg)
     {
         if ((thread_id > 0 || num_threads == 1) && b < num_blocks)
         {
-            oskar_interferometer_run_block(h, b, device_id, status);
+    	fprintf(stderr, "[RUN_BLOCK] thread=%d device=%d block=%d BEFORE status=%d\n", thread_id, device_id, b, *status);
+    	fflush(stderr);
+	oskar_interferometer_run_block(h, b, device_id, status);
+        fprintf(stderr, "[RUN_BLOCK] thread=%d device=%d block=%d AFTER status=%d\n", thread_id, device_id, b, *status);
+        fflush(stderr);
         }
+
         if (thread_id == 0 && b > 0)
         {
             oskar_VisBlock* block = 0;
+
+            clock_gettime(CLOCK_MONOTONIC, &t_start);
             block = oskar_interferometer_finalise_block(h, b - 1, status);
-            oskar_interferometer_write_block(h, block, b - 1, status);
-        }
+            clock_gettime(CLOCK_MONOTONIC, &t_end);
+	    elapsed = (double)(t_end.tv_sec - t_start.tv_sec)
+                    + (double)(t_end.tv_nsec - t_start.tv_nsec) / 1.0e9;
+	    printf("oskar_interferometer_finalise_block() elapsed time: %.6f seconds\n", elapsed);
+	    
+	    clock_gettime(CLOCK_MONOTONIC, &t_start);
+            oskar_interferometer_write_block(h, block, b - 1, status); 
+            clock_gettime(CLOCK_MONOTONIC, &t_end);
+            elapsed = (double)(t_end.tv_sec - t_start.tv_sec)
+                    + (double)(t_end.tv_nsec - t_start.tv_nsec) / 1.0e9;
+            printf("oskar_interferometer_write_block() elapsed time: %.6f seconds\n", elapsed);          
+
+	}
 
         /* Barrier 1: Reset work unit index and print status. */
         oskar_barrier_wait(h->barrier);
@@ -95,6 +114,7 @@ void oskar_interferometer_run(oskar_Interferometer* h, int* status)
 #ifndef OSKAR_NO_MS
             && !h->ms_name
 #endif
+            && !h->zarr_name	    
     )
     {
         oskar_log_error(h->log, "No output file specified.");
@@ -111,6 +131,7 @@ void oskar_interferometer_run(oskar_Interferometer* h, int* status)
 
     /* Initialise if required. */
     oskar_interferometer_check_init(h, status);
+    fprintf(stderr, "[CHECK INIT] done \n");
 
     /* Set up worker threads. */
     const int num_threads = h->num_devices + 1;
@@ -129,20 +150,46 @@ void oskar_interferometer_run(oskar_Interferometer* h, int* status)
     oskar_interferometer_reset_work_unit_index(h);
     for (i = 0; i < num_threads; ++i)
     {
-        threads[i] = oskar_thread_create(run_blocks, (void*)&args[i], 0);
+	    fprintf(stderr, "[RUN] Creating thread %d \n", i);
+    	    threads[i] = oskar_thread_create(run_blocks, (void*)&args[i], 0);
+	    fprintf(stderr, "[RUN] Thread %d created handle=%p\n", i, (void*)threads[i]);
     }
+    fprintf(stderr,
+            "[RUN] All worker threads launched.\n");
 
     /* Wait for worker threads to finish. */
+    fprintf(stderr,
+            "[RUN] Waiting for worker threads...\n");
+
+
     for (i = 0; i < num_threads; ++i)
-    {
+    {   
+	fprintf(stderr,
+                "[RUN] Joining thread %d...\n",
+                i);
         oskar_thread_join(threads[i]);
-        oskar_thread_free(threads[i]);
+        fprintf(stderr,
+                "[RUN] Thread %d joined.\n",
+                i);
+	oskar_thread_free(threads[i]);
+        fprintf(stderr,
+                "[RUN] Thread %d freed.\n",
+                i);
+
     }
+    fprintf(stderr, "[RUN] Freeing thread arrays\n");
+
     free(threads);
     free(args);
+    fprintf(stderr,
+            "[RUN] Calling finalise()\n");
 
     /* Finalise. */
     oskar_interferometer_finalise(h, status);
+    fprintf(stderr,
+            "[RUN] finalise() returned status=%d\n",
+            *status);
+
 }
 
 #ifdef __cplusplus

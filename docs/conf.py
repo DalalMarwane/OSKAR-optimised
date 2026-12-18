@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.abspath(os.path.join("@PROJECT_SOURCE_DIR@", "python"
 # -- Project information -----------------------------------------------------
 
 project = 'OSKAR'
-copyright = '2012-2026, The OSKAR Developers'
+copyright = '2012-2025, The OSKAR Developers'
 author = 'The OSKAR Developers'
 version = '@OSKAR_VERSION_MAJOR@.@OSKAR_VERSION_MINOR@.@OSKAR_VERSION_PATCH@'
 release = '@OSKAR_VERSION_STR@'
@@ -51,8 +51,7 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'rtd-docs']
 # a list of builtin themes.
 #
 html_theme = 'sphinx_rtd_theme'
-html_static_path = ["_static"]
-html_css_files = ["custom.css"]
+
 
 # -- Options for LaTeX output -------------------------------------------------
 

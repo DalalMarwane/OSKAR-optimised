@@ -9,6 +9,8 @@
 #include <cuda_runtime_api.h>
 #endif
 
+#include"utility/oskar_cuda_stream.h"
+
 #include "mem/oskar_mem.h"
 #include "mem/private_mem.h"
 #include "utility/oskar_device.h"
@@ -17,6 +19,28 @@
 extern "C" {
 #endif
 
+
+static void print_avail_mem()
+{
+    size_t free_mem = 0;
+    size_t total_mem = 0;
+
+    cudaError_t err = cudaMemGetInfo(&free_mem, &total_mem);
+
+    if (err == cudaSuccess)
+    {
+        fprintf(stderr,
+                "Available GPU memory: %.2f GB, Total GPU memory: %.2f GB\n",
+                (double) free_mem / (1024.0 * 1024.0 * 1024.0),
+                (double) total_mem / (1024.0 * 1024.0 * 1024.0));
+    }
+    else
+    {
+        fprintf(stderr,
+                "cudaMemGetInfo error: %s\n",
+                cudaGetErrorString(err));
+    }
+}
 
 void oskar_mem_copy_contents(
         oskar_Mem* dst,
@@ -164,6 +188,129 @@ void oskar_mem_copy_contents(
     {
         *status = OSKAR_ERR_BAD_LOCATION;                 /* LCOV_EXCL_LINE */
     }
+}
+
+void oskar_mem_copy_contents_async(
+        oskar_Mem* dst,
+        const oskar_Mem* src,
+        size_t offset_dst,
+        size_t offset_src,
+        size_t num_elements,
+        int*status
+)
+{
+        void *destination = 0;
+        if (*status) return;
+        if (src->num_elements == 0 || num_elements == 0) return;
+        if (src->type != dst->type)
+        {
+                *status = OSKAR_ERR_TYPE_MISMATCH;
+                return;
+        }
+        if (num_elements > src->num_elements ||
+                num_elements > (dst->num_elements - offset_dst))
+        {
+                *status = OSKAR_ERR_OUT_OF_RANGE;
+                return;
+        }
+        const size_t element_size = oskar_mem_element_size(src->type);
+        const size_t bytes = element_size * num_elements;
+        const size_t start_dst = element_size * offset_dst;
+        const size_t start_src = element_size * offset_src;
+        const int location_src = src->location;
+        const int location_dst = dst->location;
+        const void* source = (const void*) ((const char*) (src->data) + start_src);
+        destination = (void*) ((char*) (dst->data) + start_dst);
+
+        if (location_src == OSKAR_CPU && location_dst == OSKAR_CPU)
+        {
+        memcpy(destination, source, bytes);
+        }
+        else if ((location_src == OSKAR_CPU && location_dst == OSKAR_GPU) || (location_src == OSKAR_CPU_PINNED && location_dst == OSKAR_GPU))
+        {
+        #ifdef OSKAR_HAVE_CUDA
+        cudaStream_t stream = (cudaStream_t) oskar_cuda_stream_get_current();
+        //fprintf(stderr, "stream = %p\n", (void*) stream);
+	
+	if (stream)
+        {
+                *status = (int) cudaMemcpyAsync(destination, source, bytes,
+                        cudaMemcpyHostToDevice, stream);
+                      
+//	  	fprintf(stderr, "[ASYNC HtoD] Using cudaMemcpyAsync()\n");
+	        
+	}
+        else
+        {
+                *status = (int) cudaMemcpy(destination, source, bytes,
+                        cudaMemcpyHostToDevice);
+        }
+        #else
+        *status = OSKAR_ERR_CUDA_NOT_AVAILABLE;
+        #endif
+        }
+        else if (location_src == OSKAR_GPU && location_dst == OSKAR_CPU)
+        {
+        #ifdef OSKAR_HAVE_CUDA
+        cudaStream_t stream = (cudaStream_t) oskar_cuda_stream_get_current();
+        //fprintf(stderr, "stream = %p\n", (void*) stream);
+	
+	if (stream)
+        {
+                *status = (int) cudaMemcpyAsync(destination, source, bytes,
+                        cudaMemcpyDeviceToHost, stream);
+		
+	        //fprintf(stderr, "[ASYNC DtoH] Using cudaMemcpyAsync()\n");
+                
+	}
+        else
+        {
+                *status = (int) cudaMemcpy(destination, source, bytes,
+                        cudaMemcpyDeviceToHost);
+        }
+        #else
+        *status = OSKAR_ERR_CUDA_NOT_AVAILABLE;
+        #endif
+        }
+        else if (location_src == OSKAR_GPU && location_dst == OSKAR_GPU)
+        {
+        #ifdef OSKAR_HAVE_CUDA
+        
+	//print_avail_mem() ;
+
+	cudaStream_t stream = (cudaStream_t) oskar_cuda_stream_get_current();
+	
+	
+	//fprintf(stderr, "stream = %p\n", (void*) stream);
+	 
+	
+        if (stream)
+        {
+                *status = (int) cudaMemcpyAsync(destination, source, bytes,
+                        cudaMemcpyDeviceToDevice, stream);
+		//fprintf(stderr, "[ASYNC DtoD] Using cudaMemcpyAsync()\n");
+
+	}
+        else
+        {
+                *status = (int) cudaMemcpy(destination, source, bytes,
+                        cudaMemcpyDeviceToDevice);
+        }
+        
+	//print_avail_mem() ;
+
+        #else
+        *status = OSKAR_ERR_CUDA_NOT_AVAILABLE;
+        #endif
+        
+	}
+
+        else
+        {
+        /* Fall back to original implementation for OpenCL paths. */
+        oskar_mem_copy_contents(dst, src, offset_dst, offset_src, num_elements,
+                status);
+        }
 }
 
 #ifdef __cplusplus

@@ -8,8 +8,27 @@
 
 #include <mem/oskar_mem.h>
 
+#define OSKAR_NORM_PINNED_SLOTS 512
+
+#define OSKAR_MAX_STATION_LANES 32
+
 struct oskar_StationWork
 {
+    /* Persistent pinned normalisation coordinate storage. */
+    void* norm_pinned_buffer;
+    void* norm_pinned_stream;
+    size_t norm_pinned_next;
+
+    /* Private auxiliary station execution lane. */
+    struct oskar_StationWork*
+        station_extra_work[OSKAR_MAX_STATION_LANES - 1];
+
+    void* station_extra_stream[OSKAR_MAX_STATION_LANES - 1];
+
+    void* station_ready_event;
+
+    void* station_done_event[OSKAR_MAX_STATION_LANES - 1];
+
     oskar_Mem* weights;          /* Complex scalar. */
     oskar_Mem* weights_scratch;  /* Complex scalar. */
     oskar_Mem* horizon_mask;     /* Integer. */

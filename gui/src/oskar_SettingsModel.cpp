@@ -1,6 +1,29 @@
 /*
- * Copyright (c) 2015-2026, The OSKAR Developers.
- * See the LICENSE file at the top-level directory of this distribution.
+ * Copyright (c) 2015-2020, The University of Oxford
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ * 3. Neither the name of the University of Oxford nor the names of its
+ *    contributors may be used to endorse or promote products derived from this
+ *    software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "gui/oskar_SettingsModel.h"
@@ -76,8 +99,7 @@ QVariant SettingsModel::data(const QModelIndex& index, int role) const
             return QColor(Qt::white);
         if (node->value_or_child_set())
             return palette.color(QPalette::Normal, QPalette::Link);
-        return QVariant();
-        // return palette.color(QPalette::Normal, QPalette::Text);
+        return palette.color(QPalette::Normal, QPalette::Text);
     }
     case Qt::BackgroundRole:
     {
@@ -193,7 +215,7 @@ QVariant SettingsModel::data(const QModelIndex& index, int role) const
         {
         case Qt::SizeHintRole:
         {
-            int width = QFontMetrics(QApplication::font()).horizontalAdvance(
+            int width = QApplication::fontMetrics().width(
                     (data(index, Qt::DisplayRole)).toString()) + 20;
             return QSize(width, 26);
         }
@@ -288,6 +310,7 @@ void SettingsModel::load_settings_file(const QString& filename)
     if (!filename.isEmpty()) filename_ = filename;
     lastModified_ = QDateTime::currentDateTime();
     settings_->load(filename.toLatin1().constData());
+    refresh(QModelIndex());
 }
 
 void SettingsModel::save_settings_file(const QString& filename)
@@ -331,7 +354,6 @@ bool SettingsModel::setData(const QModelIndex& idx, const QVariant& value,
         if (fileInfo.lastModified() > lastModified_.addMSecs(200))
         {
             load_settings_file(filename_);
-            refresh(QModelIndex());
             lastModified_ = QDateTime::currentDateTime();
             emit fileReloaded();
         }
@@ -460,22 +482,22 @@ SettingsModelFilter::~SettingsModelFilter()
 
 QVariant SettingsModelFilter::data(const QModelIndex& index, int role) const
 {
-    if (!filterText_.isEmpty())
+    if (!filterRegExp().isEmpty())
     {
         if (role == Qt::BackgroundRole && index.column() == 0)
         {
             QString label = QSortFilterProxyModel::data(index,
                     Qt::DisplayRole).toString();
-            if (label.contains(filterText_, Qt::CaseInsensitive))
+            if (label.contains(filterRegExp().pattern(), Qt::CaseInsensitive))
                 return QColor("#FFFF9F");
         }
     }
     return QSortFilterProxyModel::data(index, role);
 }
 
-void SettingsModelFilter::setFilterText(const QString& text)
+void SettingsModelFilter::setFilterRegExp(const QString& pattern)
 {
-    filterText_ = text;
+    QSortFilterProxyModel::setFilterRegExp(pattern);
     invalidate();
 }
 
@@ -502,7 +524,7 @@ bool SettingsModelFilter::filterAcceptsChildren(int sourceRow,
 bool SettingsModelFilter::filterAcceptsCurrentRow(const QModelIndex& idx) const
 {
     QString labelCurrent = sourceModel()->data(idx, Qt::DisplayRole).toString();
-    return labelCurrent.contains(filterText_, Qt::CaseInsensitive);
+    return labelCurrent.contains(filterRegExp().pattern(), Qt::CaseInsensitive);
 }
 
 bool SettingsModelFilter::filterAcceptsCurrentRow(int sourceRow,

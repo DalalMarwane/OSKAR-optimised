@@ -1,3 +1,4 @@
+#include "utility/oskar_cuda_stream.h"
 /*
  * Copyright (c) 2011-2025, The OSKAR Developers.
  * See the LICENSE file at the top-level directory of this distribution.
@@ -51,7 +52,7 @@ void oskar_xcorr_NON_SM_cudak(
     __shared__ FP uu2[OKN_BPK], vv2[OKN_BPK], uuvv[OKN_BPK];
     __shared__ FP du[OKN_BPK], dv[OKN_BPK], dw[OKN_BPK];
     __shared__ const FP4c *st_q[OKN_BPK];
-    FP4c m1, m2, sum;
+    FP4c jp, m1, m2, sum;
 
     const int w = (threadIdx.x >> 5); // Warp ID.
     const int i = (threadIdx.x & 31); // ID within warp (local ID).
@@ -131,19 +132,23 @@ void oskar_xcorr_NON_SM_cudak(
             OSKAR_MUL_COMPLEX_MATRIX_CONJUGATE_TRANSPOSE_IN_PLACE(FP2, m1, m2)
         }
         else
-        {
-            // Multiply first Jones matrix with source brightness matrix.
-            OSKAR_LOAD_MATRIX(m1, st_p[s])
-            OSKAR_MUL_COMPLEX_MATRIX_HERMITIAN_IN_PLACE(FP2, m1, m2)
+	{
+	    OSKAR_LOAD_MATRIX(m1, st_p[s]);       // m1 = Jp
+	    OSKAR_LOAD_MATRIX(jp, (st_q[w])[s]);  // jp = Jq
 
-            // Multiply result with second (Hermitian transposed) Jones matrix.
-            OSKAR_LOAD_MATRIX(m2, (st_q[w])[s])
-            OSKAR_MUL_COMPLEX_MATRIX_CONJUGATE_TRANSPOSE_IN_PLACE(FP2, m1, m2)
-        }
+	    OSKAR_MUL_COMPLEX_MATRIX_HERMITIAN_IN_PLACE(FP2, m1, m2);
+	    // m1 = Jp * B
+
+	    m2 = jp;
+
+	    OSKAR_MUL_COMPLEX_MATRIX_CONJUGATE_TRANSPOSE_IN_PLACE(FP2, m1, m2);
+	    // m1 = (Jp * B) * Jq^H
+	}
+
 
         // Multiply result by smearing term and accumulate.
         OSKAR_MUL_ADD_COMPLEX_MATRIX_SCALAR(sum, m1, smearing)
-        __syncthreads();
+        //__syncthreads();
     }
     if ((num_src & 31) > 0)
     {
@@ -488,7 +493,7 @@ void oskar_xcorr_SM_cudak(
 
 #define XCORR_KERNEL(NAME, BS, TS, GAUSSIAN, FP, FP2, FP4c)\
         NAME<BS, TS, GAUSSIAN, FP, FP2, FP4c>\
-        OSKAR_CUDAK_CONF(num_blocks, num_threads, shared_mem)\
+        OSKAR_CUDAK_CONF(num_blocks, num_threads, shared_mem, (cudaStream_t) oskar_cuda_stream_get_current())\
         (use_casa_phase_convention, num_sources, num_stations, offset_out,\
                 d_I, d_Q, d_U, d_V, d_l, d_m, d_n, d_a, d_b, d_c,\
                 d_station_u, d_station_v, d_station_w,\

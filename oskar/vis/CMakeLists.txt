@@ -19,6 +19,8 @@ set(vis_SRC
     src/oskar_vis_header_free.c
     src/oskar_vis_header_read.c
     src/oskar_vis_header_write.c
+    src/oskar_vis_zarr.cpp
+    src/oskar_vis_block_write_zarr.cpp
 )
 
 if (CASACORE_FOUND)

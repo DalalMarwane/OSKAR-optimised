@@ -311,13 +311,13 @@ static void* init_device(void* arg)
     /* Timers. */
     if (!d->tmr_compute)
     {
-        d->tmr_compute   = oskar_timer_create(dev_loc);
-        d->tmr_copy      = oskar_timer_create(dev_loc);
-        d->tmr_clip      = oskar_timer_create(dev_loc);
-        d->tmr_E         = oskar_timer_create(dev_loc);
-        d->tmr_K         = oskar_timer_create(dev_loc);
-        d->tmr_join      = oskar_timer_create(dev_loc);
-        d->tmr_correlate = oskar_timer_create(dev_loc);
+        d->tmr_compute   = oskar_timer_create(OSKAR_TIMER_NATIVE);
+        d->tmr_copy      = oskar_timer_create(OSKAR_TIMER_NATIVE);
+        d->tmr_clip      = oskar_timer_create(OSKAR_TIMER_NATIVE);
+        d->tmr_E         = oskar_timer_create(OSKAR_TIMER_NATIVE);
+        d->tmr_K         = oskar_timer_create(OSKAR_TIMER_NATIVE);
+        d->tmr_join      = oskar_timer_create(OSKAR_TIMER_NATIVE);
+        d->tmr_correlate = oskar_timer_create(OSKAR_TIMER_NATIVE);
     }
 
     /* Visibility blocks. */
@@ -368,7 +368,72 @@ static void* init_device(void* arg)
                 oskar_telescope_tec_screen_height_km(d->tel),
                 oskar_telescope_tec_screen_pixel_size_m(d->tel),
                 oskar_telescope_tec_screen_time_interval_sec(d->tel));
-        if (oskar_telescope_ionosphere_screen_type(d->tel) == 'E')
+
+/*
+ * Per-channel-stream scratch memory.
+ *
+ * Each CUDA stream needs its own private scratch buffers. Without this,
+ * concurrent channel execution would race on the shared per-device fields:
+ * d->J, d->E, d->K, d->R, d->uvw, d->lmn, d->gains, d->station_work,
+ * and the sky scratch columns modified by oskar_sky_scale_flux_with_frequency().
+ */
+for (int sid = 0; sid < OSKAR_NUM_CHANNEL_STREAMS; ++sid)
+{
+    ChannelStreamData* s = &d->chan_stream[sid];
+
+    /* The CUDA stream itself is created later in run_block(). */
+    s->stream = 0;
+
+    /* Per-stream source-direction and station-coordinate scratch arrays. */
+    s->uvw[0] = oskar_mem_create(h->prec, dev_loc, num_stations, status);
+    s->uvw[1] = oskar_mem_create(h->prec, dev_loc, num_stations, status);
+    s->uvw[2] = oskar_mem_create(h->prec, dev_loc, num_stations, status);
+
+    s->lmn[0] = oskar_mem_create(h->prec, dev_loc, 1 + num_src, status);
+    s->lmn[1] = oskar_mem_create(h->prec, dev_loc, 1 + num_src, status);
+    s->lmn[2] = oskar_mem_create(h->prec, dev_loc, 1 + num_src, status);
+
+    /*
+     * Per-stream sky copy.
+     * This is required because flux scaling writes into sky scratch columns.
+     */
+    s->sky = oskar_sky_create(h->prec, dev_loc, num_src, status);
+    if (h->num_sky_chunks > 0)
+    {
+        oskar_sky_create_columns(s->sky, h->sky_chunks[0], status);
+    }
+
+    /* Per-stream Jones matrices. */
+    s->J = oskar_jones_create(vistype, dev_loc, num_stations, num_src,
+            status);
+
+    s->R = oskar_type_is_matrix(vistype) ? oskar_jones_create(vistype,
+            dev_loc, num_stations, num_src, status) : 0;
+
+    s->E = oskar_jones_create(vistype, dev_loc, num_stations, num_src,
+            status);
+
+    s->K = oskar_jones_create(complx, dev_loc, num_stations, num_src,
+            status);
+
+    /* Per-stream gain and station-beam scratch workspace. */
+    s->gains = oskar_mem_create(vistype, dev_loc, num_stations, status);
+
+    s->station_work = oskar_station_work_create(h->prec, dev_loc, status);
+
+    oskar_station_work_set_isoplanatic_screen(s->station_work,
+            oskar_telescope_isoplanatic_screen(d->tel));
+
+    oskar_station_work_set_tec_screen_common_params(s->station_work,
+            oskar_telescope_ionosphere_screen_type(d->tel),
+            oskar_telescope_tec_screen_height_km(d->tel),
+            oskar_telescope_tec_screen_pixel_size_m(d->tel),
+            oskar_telescope_tec_screen_time_interval_sec(d->tel));
+    
+   
+}
+
+    	if (oskar_telescope_ionosphere_screen_type(d->tel) == 'E')
         {
             oskar_station_work_set_tec_screen_path(d->station_work,
                     oskar_telescope_tec_screen_path(d->tel));

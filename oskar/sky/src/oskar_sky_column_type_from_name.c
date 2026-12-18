@@ -4,7 +4,6 @@
  */
 
 #include <ctype.h>
-#include <stdlib.h>
 
 #include "sky/oskar_sky.h"
 
@@ -29,40 +28,16 @@ static int starts_with(const char* str, const char* prefix)
 {
     while (*prefix && *str)
     {
-        if (tolower(*str++) != tolower(*prefix++)) return 0;
+        if (tolower(*str) != tolower(*prefix)) return 0;
+        str++;
+        prefix++;
     }
     return (*prefix == '\0');
 }
 
 
-oskar_SkyColumn oskar_sky_column_type_from_name(
-        const char* name,
-        double* suffix
-)
+oskar_SkyColumn oskar_sky_column_type_from_name(const char* name)
 {
-    /* Check for a numeric suffix first. */
-    if (suffix)
-    {
-        const char* p = name;
-        *suffix = 0.0;
-        for (; *p; ++p)
-        {
-            char* end = 0;
-            if (!(isdigit(*p) || *p == '+' || *p == '-' || *p == '.'))
-            {
-                continue;
-            }
-            const double value = strtod(p, &end);
-            if (end == p) continue;
-            if (*end == '\0')
-            {
-                *suffix = value;
-                break;
-            }
-        }
-    }
-
-    /* Check against unambiguous known names. */
     if (starts_with(name, "RaD") ||
             starts_with(name, "ra_deg"))
     {
@@ -82,99 +57,52 @@ oskar_SkyColumn oskar_sky_column_type_from_name(
         return OSKAR_SKY_DEC_RAD;
     }
     if (matches(name, "I") ||
-            starts_with(name, "I_") ||
-            starts_with(name, "StokesI") ||
-            starts_with(name, "STOKES_I") ||
-            starts_with(name, "int_flux") ||
-            starts_with(name, "Fint"))
+            matches(name, "StokesI") ||
+            starts_with(name, "i_pol") ||
+            starts_with(name, "STOKES_I"))
     {
         return OSKAR_SKY_I_JY;
     }
     if (matches(name, "Q") ||
-            starts_with(name, "Q_") ||
-            starts_with(name, "StokesQ") ||
+            matches(name, "StokesQ") ||
+            starts_with(name, "q_pol") ||
             starts_with(name, "STOKES_Q"))
     {
         return OSKAR_SKY_Q_JY;
     }
     if (matches(name, "U") ||
-            starts_with(name, "U_") ||
-            starts_with(name, "StokesU") ||
+            matches(name, "StokesU") ||
+            starts_with(name, "u_pol") ||
             starts_with(name, "STOKES_U"))
     {
         return OSKAR_SKY_U_JY;
     }
     if (matches(name, "V") ||
-            starts_with(name, "V_") ||
-            starts_with(name, "StokesV") ||
+            matches(name, "StokesV") ||
+            starts_with(name, "v_pol") ||
             starts_with(name, "STOKES_V"))
     {
         return OSKAR_SKY_V_JY;
     }
-    if (starts_with(name, "ReferenceFreq") ||
+    if (starts_with(name, "ReferenceF") ||
             starts_with(name, "RefFreq") ||
-            starts_with(name, "reference_freq") ||
             starts_with(name, "ref_freq"))
     {
         return OSKAR_SKY_REF_HZ;
     }
-    if (starts_with(name, "FrequencyInc") ||
-            starts_with(name, "FreqInc") ||
-            starts_with(name, "frequency_inc") ||
-            starts_with(name, "freq_inc"))
-    {
-        return OSKAR_SKY_INC_HZ;
-    }
-    if (starts_with(name, "SpectralCurv") ||
-            starts_with(name, "spectral_curv") ||
-            starts_with(name, "spec_curv"))
-    {
-        return OSKAR_SKY_SPEC_CURV;
-    }
-    if (starts_with(name, "Sp") || /* Check after spectral curvature. */
+    if (matches(name, "SpectralIndex") ||
+            matches(name, "SpInx") ||
+            matches(name, "SpIdx") ||
+            matches(name, "SPIX") ||
+            matches(name, "spec_idx") ||
             starts_with(name, "alpha"))
     {
         return OSKAR_SKY_SPEC_IDX;
     }
-    if (starts_with(name, "Rot") ||
-            starts_with(name, "RM"))
+    if (starts_with(name, "Rotat") ||
+            matches(name, "rot_meas"))
     {
         return OSKAR_SKY_RM_RAD;
-    }
-    if (matches(name, "LogarithmicSI") ||
-            matches(name, "log_spec_idx"))
-    {
-        return OSKAR_SKY_LIN_SI;
-    }
-    if (starts_with(name, "PolarizedFrac") ||
-            starts_with(name, "PolarisedFrac") ||
-            starts_with(name, "polarised_frac") ||
-            starts_with(name, "polarised_frac") ||
-            starts_with(name, "pol_frac") ||
-            matches(name, "POLF"))
-    {
-        return OSKAR_SKY_POLF;
-    }
-    if (starts_with(name, "PolarizationAng") ||
-            starts_with(name, "PolarisationAng") ||
-            starts_with(name, "polarization_ang") ||
-            starts_with(name, "polarisation_ang") ||
-            starts_with(name, "pol_ang") ||
-            matches(name, "POLA"))
-    {
-        return OSKAR_SKY_POLA_RAD;
-    }
-    if (starts_with(name, "ReferenceWave") ||
-            starts_with(name, "RefWave") ||
-            starts_with(name, "reference_wave") ||
-            starts_with(name, "ref_wave"))
-    {
-        return OSKAR_SKY_REF_WAVE_M;
-    }
-    if (starts_with(name, "LineWidth") ||
-            starts_with(name, "line_width"))
-    {
-        return OSKAR_SKY_LINE_WIDTH_HZ;
     }
     if (starts_with(name, "Maj"))
     {
@@ -184,25 +112,43 @@ oskar_SkyColumn oskar_sky_column_type_from_name(
     {
         return OSKAR_SKY_MINOR_RAD;
     }
-    if (starts_with(name, "SemiMaj") ||
-            starts_with(name, "semi_maj") ||
-            starts_with(name, "a"))
-    {
-        return OSKAR_SKY_SEMI_MAJOR;
-    }
-    if (starts_with(name, "SemiMin") ||
-            starts_with(name, "semi_min") ||
-            starts_with(name, "b"))
-    {
-        return OSKAR_SKY_SEMI_MINOR;
-    }
     if (starts_with(name, "Ori") ||
-            starts_with(name, "PositionAng") ||
-            starts_with(name, "position_ang") ||
-            starts_with(name, "pos_ang") ||
-            starts_with(name, "pa"))
+            matches(name, "PositionAngle") ||
+            starts_with(name, "pos_ang"))
     {
         return OSKAR_SKY_PA_RAD;
+    }
+    if (starts_with(name, "SpectralCurv"))
+    {
+        return OSKAR_SKY_SPEC_CURV;
+    }
+    if (matches(name, "LogarithmicSI") ||
+            matches(name, "log_spec_idx"))
+    {
+        return OSKAR_SKY_LIN_SI;
+    }
+    if (starts_with(name, "PolarizationAngle") ||
+            starts_with(name, "PolarisationAngle") ||
+            starts_with(name, "pol_ang") ||
+            matches(name, "POLA"))
+    {
+        return OSKAR_SKY_POLA_RAD;
+    }
+    if (matches(name, "PolarizedFraction") ||
+            matches(name, "PolarisedFraction") ||
+            starts_with(name, "pol_frac") ||
+            matches(name, "POLF"))
+    {
+        return OSKAR_SKY_POLF;
+    }
+    if (starts_with(name, "ReferenceW") ||
+            starts_with(name, "RefWave"))
+    {
+        return OSKAR_SKY_REF_WAVE_M;
+    }
+    if (starts_with(name, "LineWidth"))
+    {
+        return OSKAR_SKY_LINE_WIDTH_HZ;
     }
 
     /* Unknown column type - ignore on load. */

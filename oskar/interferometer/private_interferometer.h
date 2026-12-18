@@ -18,34 +18,62 @@
 #include <vis/oskar_vis_block.h>
 #include <vis/oskar_vis_header.h>
 
-/* Memory allocated per compute device (may be either CPU or GPU). */
+
+#define OSKAR_NUM_CHANNEL_STREAMS 2
+
+struct ChannelStreamData
+{
+    void* stream;
+
+    oskar_Sky* sky;
+    oskar_Mem *lmn[3], *uvw[3];
+    oskar_Jones *J, *R, *E, *K;
+    oskar_Mem *gains;
+    oskar_StationWork* station_work;
+};
+typedef struct ChannelStreamData ChannelStreamData;
+
 struct DeviceData
 {
     /* Host memory. */
-    oskar_VisBlock* vis_block_cpu[2]; /* On host, for copy back & write. */
+    oskar_VisBlock* vis_block_cpu[2];
 
     /* Device memory. */
     int previous_chunk_index;
-    oskar_VisBlock* vis_block;  /* Device memory block. */
+    oskar_VisBlock* vis_block;
+
+    oskar_Sky* chunk;
+    oskar_Sky* chunk_clip;
+    oskar_Telescope* tel;
+
+    /*
+     * Per-channel-stream private workspaces.
+     * Each CUDA stream must have its own scratch buffers to avoid races.
+     */
+    ChannelStreamData chan_stream[OSKAR_NUM_CHANNEL_STREAMS];
+
+    /*
+     * Legacy fields can be kept temporarily if other parts of OSKAR still use
+     * them, but sim_baselines() below should use chan_stream[s].
+     */
     oskar_Mem *lmn[3], *uvw[3];
-    oskar_Sky* chunk;           /* The unmodified sky chunk being processed. */
-    oskar_Sky* chunk_clip;      /* Copy of the chunk after horizon clipping. */
-    oskar_Telescope* tel;       /* Telescope model, created as a copy. */
     oskar_Jones *J, *R, *E, *K;
     oskar_Mem *gains;
     oskar_StationWork* station_work;
 
     /* Timers. */
-    oskar_Timer* tmr_compute;   /* Total time spent filling vis blocks. */
-    oskar_Timer* tmr_copy;      /* Time spent copying data. */
-    oskar_Timer* tmr_clip;      /* Time spent in horizon clip. */
-    oskar_Timer* tmr_correlate; /* Time spent correlating Jones matrices. */
-    oskar_Timer* tmr_join;      /* Time spent combining Jones matrices. */
-    oskar_Timer* tmr_E;         /* Time spent evaluating E-Jones. */
-    oskar_Timer* tmr_K;         /* Time spent evaluating K-Jones. */
+    oskar_Timer* tmr_compute;
+    oskar_Timer* tmr_copy;
+    oskar_Timer* tmr_clip;
+    oskar_Timer* tmr_correlate;
+    oskar_Timer* tmr_join;
+    oskar_Timer* tmr_E;
+    oskar_Timer* tmr_K;
+
+    /* Main CUDA stream, kept for compatibility. */
+    void* stream_main;
 };
 typedef struct DeviceData DeviceData;
-
 
 struct oskar_Interferometer
 {
@@ -59,7 +87,8 @@ struct oskar_Interferometer
     double freq_start_hz, freq_inc_hz, time_start_mjd_utc, time_inc_sec;
     double source_min_jy, source_max_jy;
     double ms_dish_diameter;
-    char correlation_type, *vis_name, *ms_name, *settings_path;
+    char correlation_type, *vis_name, *ms_name, *zarr_name, *settings_path;
+    //char correlation_type, *vis_name, *ms_name, *settings_path;
 
     /* State. */
     int init_sky, work_unit_index;
@@ -76,6 +105,7 @@ struct oskar_Interferometer
     oskar_VisHeader* header;
     oskar_MeasurementSet* ms;
     oskar_Binary* vis;
+    oskar_Zarr* zarr;
     oskar_Mem *temp;
     oskar_Timer* tmr_sim;   /* The total time for the simulation. */
     oskar_Timer* tmr_write; /* The time spent writing vis blocks. */

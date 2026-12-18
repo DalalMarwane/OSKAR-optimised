@@ -321,3 +321,5 @@ int oskar_device_supports_double(int location);
 #include <utility/oskar_device_log.h>
 
 #endif /* include guard */
+
+

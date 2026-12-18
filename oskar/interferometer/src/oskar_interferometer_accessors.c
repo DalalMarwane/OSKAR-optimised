@@ -340,6 +340,18 @@ void oskar_interferometer_set_output_measurement_set(oskar_Interferometer* h,
     }
 }
 
+void oskar_interferometer_set_output_zarr_file(oskar_Interferometer* h,
+        const char* filename)
+{
+    if (!filename) return;
+    const size_t len = strlen(filename);
+    free(h->zarr_name);
+    h->zarr_name = 0;
+    if (len == 0) return;
+    h->zarr_name = (char*) calloc(1 + len, 1);
+    if (h->zarr_name) memcpy(h->zarr_name, filename, len);
+}
+
 void oskar_interferometer_set_source_flux_range(oskar_Interferometer* h,
         double min_jy, double max_jy)
 {

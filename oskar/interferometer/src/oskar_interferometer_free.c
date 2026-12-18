@@ -9,6 +9,8 @@
 #include "interferometer/private_interferometer.h"
 #include "interferometer/oskar_interferometer.h"
 #include "utility/oskar_device.h"
+#include "utility/oskar_cuda_stream.h" 
+#include "vis/oskar_vis_zarr.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,10 +36,12 @@ void oskar_interferometer_free(oskar_Interferometer* h, int* status)
     free(h->gpu_ids);
     free(h->vis_name);
     free(h->ms_name);
+    free(h->zarr_name);
     free(h->settings_path);
     free(h->d);
     free(h);
 }
+
 
 void oskar_interferometer_free_device_data(oskar_Interferometer* h, int* status)
 {
@@ -51,6 +55,25 @@ void oskar_interferometer_free_device_data(oskar_Interferometer* h, int* status)
         {
             oskar_device_set(h->dev_loc, h->gpu_ids[i], status);
         }
+        /* Finish channel work before freeing its resources. */
+        for (int sid = 0; sid < OSKAR_NUM_CHANNEL_STREAMS; ++sid)
+        {
+            int cleanup_status = 0;
+
+            oskar_cuda_stream_synchronize(
+                    d->chan_stream[sid].stream,
+                    &cleanup_status);
+
+            if (!*status && cleanup_status)
+                *status = cleanup_status;
+
+            oskar_station_work_free(
+                    d->chan_stream[sid].station_work,
+                    status);
+
+            d->chan_stream[sid].station_work = 0;
+        }
+
         oskar_timer_free(d->tmr_compute);
         oskar_timer_free(d->tmr_copy);
         oskar_timer_free(d->tmr_clip);
@@ -88,9 +111,11 @@ void oskar_interferometer_reset_cache(oskar_Interferometer* h, int* status)
 #ifndef OSKAR_NO_MS
     oskar_ms_close(h->ms);
 #endif
+    oskar_vis_zarr_free(h->zarr);
     h->vis = 0;
     h->header = 0;
     h->ms = 0;
+    h->zarr = 0;
 }
 
 #ifdef __cplusplus

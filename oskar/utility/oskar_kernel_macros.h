@@ -266,16 +266,7 @@
 #endif
 
 /* == General ============================================================= */
-#if defined(__CUDACC__) && __CUDA_ARCH__ >= 350
 #define OSKAR_LOAD_MATRIX(M, IND4c) {\
-        M.a = __ldg(&(IND4c.a));\
-        M.b = __ldg(&(IND4c.b));\
-        M.c = __ldg(&(IND4c.c));\
-        M.d = __ldg(&(IND4c.d));}\
-
-#else
-#define OSKAR_LOAD_MATRIX(M, IND4c) M = IND4c;\
-
-#endif
+        M = (IND4c);}
 
 #define OSKAR_SINC(FP, X) ( (X) == (FP)0 ? (FP)1 : (sin((FP) (X)) / (X)) )

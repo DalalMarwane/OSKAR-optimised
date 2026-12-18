@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2012-2026, The OSKAR Developers.
+ * Copyright (c) 2012-2025, The OSKAR Developers.
  * See the LICENSE file at the top-level directory of this distribution.
  */
 
@@ -31,7 +31,6 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
-#include <QRegularExpression>
 #include <QSettings>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -57,7 +56,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
     // Create the settings model.
     settings_ = new SettingsTree;
     model_ = new SettingsModel(settings_, this);
-    SettingsModelFilter* modelProxy_ = new SettingsModelFilter(this);
+    QSortFilterProxyModel* modelProxy_ = new SettingsModelFilter(this);
     modelProxy_->setSourceModel(model_);
 
     // Create application selector, current directory view and search box.
@@ -93,17 +92,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
     gridLayout->addWidget(filter_, 2, 0, 1, 3);
     connect(runner, SIGNAL(clicked()), SLOT(runButton()));
     connect(change_dir, SIGNAL(clicked()), SLOT(changeDir()));
-#if QT_VERSION >= 0x060000
-    connect(selector_, &QComboBox::currentTextChanged,
-            this, &MainWindow::appChanged);
-    connect(filter_, &QLineEdit::textChanged,
-            modelProxy_, &SettingsModelFilter::setFilterText);
-#else
     connect(selector_, SIGNAL(currentIndexChanged(QString)),
             SLOT(appChanged(QString)));
     connect(filter_, SIGNAL(textChanged(QString)),
-            modelProxy_, SLOT(setFilterText(QString)));
-#endif
+            modelProxy_, SLOT(setFilterRegExp(QString)));
 
     // Create and set up the settings view.
     view_ = new SettingsView(widget);
@@ -605,7 +597,7 @@ void MainWindow::processNetworkReply(QNetworkReply* reply)
     reply->deleteLater();
 
     // Split version strings into components.
-    QRegularExpression rx("\\.|-");
+    QRegExp rx("\\.|-");
     QStringList currentVer = currentVerString.split(rx);
     QStringList thisVer = QString(current_app_version_).split(rx);
 

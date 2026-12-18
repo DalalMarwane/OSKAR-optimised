@@ -114,6 +114,10 @@ void oskar_interferometer_set_output_vis_file(oskar_Interferometer* h,
         const char* filename);
 
 OSKAR_EXPORT
+void oskar_interferometer_set_output_zarr_file(oskar_Interferometer* h,
+        const char* filename);
+
+OSKAR_EXPORT
 void oskar_interferometer_set_settings_path(oskar_Interferometer* h,
         const char* filename);
 
